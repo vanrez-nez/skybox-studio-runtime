@@ -1,74 +1,74 @@
-import { $ as e, A as t, D as n, F as r, G as i, H as a, I as o, J as s, K as c, L as l, M as u, N as d, O as f, P as p, Q as m, R as h, U as g, V as _, W as v, X as y, Y as b, Z as x, d as S, et as C, it as w, j as ee, k as T, m as E, nt as D, q as O, rt as k, t as A, tt as j, z as M } from "./starfield-bake-registry-D5mi0bgU.js";
-import * as N from "three";
-import * as te from "three/tsl";
-import { Fn as P, If as ne, Loop as F, cameraPosition as I, cameraProjectionMatrixInverse as re, cameraWorldMatrix as ie, cos as ae, dFdx as oe, dFdy as se, dot as L, exp as R, float as z, int as ce, length as le, log2 as ue, max as B, min as de, mix as fe, modelViewProjection as pe, normalize as me, positionGeometry as he, positionWorld as ge, pow as _e, screenUV as ve, select as ye, sin as be, smoothstep as xe, sqrt as Se, struct as Ce, sub as V, texture as we, time as Te, uniform as H, vec2 as Ee, vec3 as U, vec4 as De, wgslFn as W } from "three/tsl";
-import * as G from "three/webgpu";
-import { Color as Oe, NodeMaterial as ke, Vector3 as Ae } from "three/webgpu";
+import { $ as e, A as t, D as n, F as r, G as i, H as a, I as o, J as s, K as c, L as l, M as u, N as d, O as f, P as p, Q as m, R as h, U as g, V as _, W as v, X as y, Y as b, Z as x, d as S, et as C, it as w, j as T, k as E, m as D, nt as O, q as k, rt as A, t as j, tt as M, z as N } from "./starfield-bake-registry-D5mi0bgU.js";
+import * as P from "three";
+import * as ee from "three/tsl";
+import { Fn as F, If as te, Loop as I, acos as L, cameraPosition as ne, cameraProjectionMatrixInverse as re, cameraWorldMatrix as ie, clamp as ae, cos as oe, dFdx as se, dFdy as ce, dot as le, exp as R, float as z, int as ue, length as de, log2 as fe, max as B, min as pe, mix as me, modelViewProjection as he, normalize as ge, positionGeometry as _e, positionWorld as ve, pow as ye, screenUV as be, select as xe, sin as Se, smoothstep as Ce, sqrt as we, struct as Te, sub as V, texture as Ee, time as De, uniform as H, vec2 as Oe, vec3 as ke, vec4 as Ae, wgslFn as U } from "three/tsl";
+import * as W from "three/webgpu";
+import { Color as je, NodeMaterial as Me, Vector3 as Ne } from "three/webgpu";
 //#region src/image-placement-transform.ts
-var je = [
+var Pe = [
 	0,
 	1,
 	0
-], Me = [
+], Fe = [
 	0,
 	0,
 	-1
-], Ne = [
+], Ie = [
 	1,
 	0,
 	0
-], Pe = [
+], Le = [
 	0,
 	1,
 	0
-], Fe = 89.9;
-function Ie(e, t, n) {
+], Re = 89.9;
+function ze(e, t, n) {
 	return Math.min(n, Math.max(t, e));
 }
-function Le(e) {
+function Be(e) {
 	return e * Math.PI / 180;
 }
-function Re(e) {
+function Ve(e) {
 	return e * 180 / Math.PI;
 }
-function ze(e) {
+function He(e) {
 	return ((e + 180) % 360 + 360) % 360 - 180;
 }
-function Be(e) {
+function Ue(e) {
 	return (Math.round(e) % 360 + 360) % 360;
 }
-function Ve(e, t) {
+function We(e, t) {
 	return e[0] * t[0] + e[1] * t[1] + e[2] * t[2];
 }
-function He(e, t) {
+function Ge(e, t) {
 	return [
 		e[0] - t[0],
 		e[1] - t[1],
 		e[2] - t[2]
 	];
 }
-function Ue(e, t) {
+function Ke(e, t) {
 	return [
 		e[0] * t,
 		e[1] * t,
 		e[2] * t
 	];
 }
-function We(e, t) {
+function qe(e, t) {
 	return [
 		e[0] + t[0],
 		e[1] + t[1],
 		e[2] + t[2]
 	];
 }
-function Ge(e, t) {
+function Je(e, t) {
 	return [
 		e[1] * t[2] - e[2] * t[1],
 		e[2] * t[0] - e[0] * t[2],
 		e[0] * t[1] - e[1] * t[0]
 	];
 }
-function K(e, t = Me) {
+function G(e, t = Fe) {
 	if (Array.isArray(e) && e.length === 3 && e.every((e) => typeof e == "number" && Number.isFinite(e))) {
 		let t = Math.hypot(e[0], e[1], e[2]);
 		if (t > 1e-6) return [
@@ -79,27 +79,27 @@ function K(e, t = Me) {
 	}
 	return t;
 }
-function Ke(e, t, n) {
-	let r = Le(n), i = Math.cos(r), a = Math.sin(r), o = K(t);
-	return K(We(We(Ue(e, i), Ue(Ge(o, e), a)), Ue(o, Ve(o, e) * (1 - i))), e);
+function Ye(e, t, n) {
+	let r = Be(n), i = Math.cos(r), a = Math.sin(r), o = G(t);
+	return G(qe(qe(Ke(e, i), Ke(Je(o, e), a)), Ke(o, We(o, e) * (1 - i))), e);
 }
-function qe(e, t = je, n = 0) {
-	let r = K(e), i = He(K(t, je), Ue(r, Ve(K(t, je), r)));
+function Xe(e, t = Pe, n = 0) {
+	let r = G(e), i = Ge(G(t, Pe), Ke(r, We(G(t, Pe), r)));
 	if (Math.hypot(i[0], i[1], i[2]) < 1e-6) {
 		let e = Math.abs(r[1]) > .98 ? [
 			0,
 			0,
 			1
-		] : je;
-		i = He(e, Ue(r, Ve(e, r)));
+		] : Pe;
+		i = Ge(e, Ke(r, We(e, r)));
 	}
-	return i = K(i, Pe), {
-		tangentX: Ke(K(Ge(r, i), Ne), r, n),
-		tangentY: Ke(i, r, n)
+	return i = G(i, Le), {
+		tangentX: Ye(G(Je(r, i), Ie), r, n),
+		tangentY: Ye(i, r, n)
 	};
 }
-function Je({ angularHeight: e, angularWidth: t, baseAngularHeight: n, baseAngularWidth: r, centerDirection: i, rotation: a = 0, upDirection: o = je }) {
-	let s = K(i), c = Be(a), { tangentX: l, tangentY: u } = qe(s, o, c), d = Math.max(1e-4, e), f = Math.max(1e-4, t);
+function Ze({ angularHeight: e, angularWidth: t, baseAngularHeight: n, baseAngularWidth: r, centerDirection: i, rotation: a = 0, upDirection: o = Pe }) {
+	let s = G(i), c = Ue(a), { tangentX: l, tangentY: u } = Xe(s, o, c), d = Math.max(1e-4, e), f = Math.max(1e-4, t);
 	return {
 		angularHeight: d,
 		angularWidth: f,
@@ -112,9 +112,9 @@ function Je({ angularHeight: e, angularWidth: t, baseAngularHeight: n, baseAngul
 		tangentY: u
 	};
 }
-function Ye(e) {
-	let t = e, n = K(t?.centerDirection ?? t?.normal ?? t?.center, Me), r = Array.isArray(t?.center) ? Math.max(1e-4, Math.hypot(t.center[0], t.center[1], t.center[2])) : 1, i = typeof t?.angularWidth == "number" ? t.angularWidth : 2 * Math.atan(Math.max(1e-4, t?.width ?? .4) / (2 * r)), a = typeof t?.angularHeight == "number" ? t.angularHeight : 2 * Math.atan(Math.max(1e-4, t?.height ?? .3) / (2 * r));
-	return Je({
+function K(e) {
+	let t = e, n = G(t?.centerDirection ?? t?.normal ?? t?.center, Fe), r = Array.isArray(t?.center) ? Math.max(1e-4, Math.hypot(t.center[0], t.center[1], t.center[2])) : 1, i = typeof t?.angularWidth == "number" ? t.angularWidth : 2 * Math.atan(Math.max(1e-4, t?.width ?? .4) / (2 * r)), a = typeof t?.angularHeight == "number" ? t.angularHeight : 2 * Math.atan(Math.max(1e-4, t?.height ?? .3) / (2 * r));
+	return Ze({
 		angularHeight: a,
 		angularWidth: i,
 		baseAngularHeight: typeof t?.baseAngularHeight == "number" ? t.baseAngularHeight : a,
@@ -123,54 +123,54 @@ function Ye(e) {
 		rotation: typeof t?.rotation == "number" ? t.rotation : 0
 	});
 }
-function Xe(e) {
-	let t = K(e.centerDirection);
+function Qe(e) {
+	let t = G(e.centerDirection);
 	return {
-		x: ze(Re(Math.atan2(t[0], -t[2]))),
-		y: Re(Math.asin(Ie(t[1], -1, 1)))
+		x: He(Ve(Math.atan2(t[0], -t[2]))),
+		y: Ve(Math.asin(ze(t[1], -1, 1)))
 	};
 }
-function Ze(e) {
-	let t = Le(e.x), n = Le(Ie(e.y, -89.9, Fe)), r = Math.cos(n);
-	return K([
+function $e(e) {
+	let t = Be(e.x), n = Be(ze(e.y, -89.9, Re)), r = Math.cos(n);
+	return G([
 		Math.sin(t) * r,
 		Math.sin(n),
 		-Math.cos(t) * r
 	]);
 }
-function Qe(e, t, n) {
-	let r = Ye(e);
-	return Je({
+function et(e, t, n) {
+	let r = K(e);
+	return Ze({
 		angularHeight: r.angularHeight,
 		angularWidth: r.angularWidth,
 		baseAngularHeight: r.baseAngularHeight,
 		baseAngularWidth: r.baseAngularWidth,
-		centerDirection: Ze(t),
+		centerDirection: $e(t),
 		rotation: r.rotation,
 		upDirection: n?.upDirection
 	});
 }
-function $e(e) {
-	let t = Ye(e);
+function tt(e) {
+	let t = K(e);
 	return {
 		x: t.angularWidth / t.baseAngularWidth,
 		y: t.angularHeight / t.baseAngularHeight
 	};
 }
-function et(e, t) {
-	let n = Ye(e);
+function nt(e, t) {
+	let n = K(e);
 	return {
 		...n,
 		angularHeight: Math.max(1e-4, n.baseAngularHeight * Math.max(1e-4, t.y)),
 		angularWidth: Math.max(1e-4, n.baseAngularWidth * Math.max(1e-4, t.x))
 	};
 }
-function tt(e) {
-	return Ye(e).rotation;
+function rt(e) {
+	return K(e).rotation;
 }
-function nt(e, t) {
-	let n = Ye(e);
-	return Je({
+function it(e, t) {
+	let n = K(e);
+	return Ze({
 		angularHeight: n.angularHeight,
 		angularWidth: n.angularWidth,
 		baseAngularHeight: n.baseAngularHeight,
@@ -179,10 +179,10 @@ function nt(e, t) {
 		rotation: t
 	});
 }
-function rt(e, t) {
-	let n = Ye(t), r = K(e), i = Ve(r, n.centerDirection);
+function at(e, t) {
+	let n = K(t), r = G(e), i = We(r, n.centerDirection);
 	if (i <= 0) return null;
-	let a = Ve(r, n.tangentX) / i, o = Ve(r, n.tangentY) / i, s = Math.tan(n.angularWidth / 2), c = Math.tan(n.angularHeight / 2);
+	let a = We(r, n.tangentX) / i, o = We(r, n.tangentY) / i, s = Math.tan(n.angularWidth / 2), c = Math.tan(n.angularHeight / 2);
 	return s <= 0 || c <= 0 || a < -s || a > s || o < -c || o > c ? null : {
 		u: a / (2 * s) + .5,
 		v: .5 - o / (2 * c)
@@ -190,23 +190,24 @@ function rt(e, t) {
 }
 //#endregion
 //#region src/layer-addons/builtins/moon/params.ts
-var it = 128, at = 2048, ot = 2 * Math.atan(1 / 4), st = {
+var ot = 128, st = 2048, ct = 2 * Math.atan(1 / 4), lt = {
 	realistic: 1,
 	cartoon: 1
 };
-function ct(e = [
+function ut(e = [
 	0,
 	0,
 	-1
 ]) {
 	return {
-		placement: Je({
-			angularHeight: ot,
-			angularWidth: ot,
-			centerDirection: K(e)
+		placement: Ze({
+			angularHeight: ct,
+			angularWidth: ct,
+			centerDirection: G(e)
 		}),
 		resolutionMode: "auto",
 		photometryModel: "hapke-wac-643",
+		lightLayerId: null,
 		phase: .5,
 		sunTilt: .12,
 		bodyRotation: 0,
@@ -217,7 +218,8 @@ function ct(e = [
 		mariaDepth: .004,
 		regolith: .5,
 		rays: 1,
-		exposure: st.realistic,
+		exposure: lt.realistic,
+		shadowSoftness: 0,
 		style: "realistic",
 		cartoonLightIntensity: 1,
 		cartoonFill: 0,
@@ -238,21 +240,23 @@ function ct(e = [
 		nightColor: "#1b2740"
 	};
 }
-function lt(e) {
+function dt(e) {
 	return {
 		...e,
-		placement: Ye(e.placement)
+		placement: K(e.placement)
 	};
 }
-function ut(e) {
-	let t = ct(e?.placement?.centerDirection), n = e ?? {}, r = {
+function ft(e) {
+	let t = ut(e?.placement?.centerDirection), n = e ?? {}, r = {
 		...t,
 		...n
 	};
-	return lt({
-		placement: Ye(r.placement),
+	return dt({
+		placement: K(r.placement),
 		resolutionMode: r.resolutionMode,
 		photometryModel: "hapke-wac-643",
+		lightLayerId: typeof r.lightLayerId == "string" ? r.lightLayerId : null,
+		...r.resolvedLightDirection ? { resolvedLightDirection: G(r.resolvedLightDirection) } : {},
 		phase: r.phase,
 		sunTilt: r.sunTilt,
 		bodyRotation: r.bodyRotation,
@@ -264,6 +268,7 @@ function ut(e) {
 		regolith: r.regolith,
 		rays: r.rays,
 		exposure: r.exposure,
+		shadowSoftness: Math.min(Math.max(r.shadowSoftness, 0), 1),
 		style: r.style,
 		cartoonLightIntensity: n.cartoonLightIntensity ?? n.lightIntensity ?? t.cartoonLightIntensity,
 		cartoonFill: n.cartoonFill ?? n.ambient ?? t.cartoonFill,
@@ -286,8 +291,8 @@ function ut(e) {
 }
 //#endregion
 //#region src/manifest.ts
-var dt = { type: "box" };
-function ft(e) {
+var pt = { type: "box" };
+function mt(e) {
 	let t = Math.hypot(e[0], e[1], e[2]);
 	return !Number.isFinite(t) || t <= 1e-8 ? [
 		0,
@@ -299,26 +304,127 @@ function ft(e) {
 		e[2] / t
 	];
 }
-function pt(e) {
+function ht(e) {
 	let t = /* @__PURE__ */ new Map(), n = (e) => {
 		e.forEach((e) => {
 			e.type === "group" ? n(e.children) : t.set(e.id, e);
 		});
 	};
-	n(e.nodes);
-	let r = (e) => {
-		let n = e.directionLayerId ? t.get(e.directionLayerId) : void 0, r = n?.type === "spot" ? n.params.centerDirection : n?.type === "image" ? n.params.placement?.centerDirection : null;
-		return {
-			...e,
-			direction: ft(r ?? e.direction),
-			directionLayerId: r ? e.directionLayerId : null
+	return n(e), t;
+}
+function gt(e) {
+	let t = ht(e.nodes), n = (e, n) => {
+		let r = (e) => {
+			let { resolvedLightDirection: t, ...n } = e;
+			return n;
 		};
+		if (!e.lightLayerId) return r(e);
+		if (e.lightLayerId === n) return {
+			...r(e),
+			lightLayerId: null
+		};
+		let i = t.get(e.lightLayerId);
+		if (!i) return {
+			...r(e),
+			lightLayerId: null
+		};
+		let a = M(i.type);
+		if (!a) return e;
+		let o = a.getLightSource?.(i.params) ?? null;
+		return o ? {
+			...r(e),
+			resolvedLightDirection: mt(o.direction)
+		} : {
+			...r(e),
+			lightLayerId: null
+		};
+	}, r = (e) => e.map((e) => e.type === "group" ? {
+		...e,
+		children: r(e.children)
+	} : e.type === "moon" ? {
+		...e,
+		params: n(e.params, e.id)
+	} : e);
+	return {
+		...e,
+		nodes: r(e.nodes)
+	};
+}
+function _t(e) {
+	let t = ht(e.nodes), n = (e, n) => {
+		let r = (e) => {
+			let { resolvedOccluderAngularRadius: t, resolvedOccluderDirection: n, ...r } = e;
+			return r;
+		};
+		if (!e.occluderLayerId) return r(e);
+		if (e.occluderLayerId === n) return {
+			...r(e),
+			occluderLayerId: null
+		};
+		let i = t.get(e.occluderLayerId);
+		if (!i) return {
+			...r(e),
+			occluderLayerId: null
+		};
+		let a = M(i.type);
+		if (!a) return e;
+		let o = a.getLightSource?.(i.params) ?? null;
+		return o ? {
+			...r(e),
+			resolvedOccluderAngularRadius: o.angularRadius ?? 0,
+			resolvedOccluderDirection: mt(o.direction)
+		} : {
+			...r(e),
+			occluderLayerId: null
+		};
+	}, r = (e) => e.map((e) => e.type === "group" ? {
+		...e,
+		children: r(e.children)
+	} : e.type === "sun" ? {
+		...e,
+		params: n(e.params, e.id)
+	} : e);
+	return {
+		...e,
+		nodes: r(e.nodes)
+	};
+}
+function vt(e) {
+	return yt(_t(gt(e)));
+}
+function yt(e) {
+	let t = ht(e.nodes), n = (e) => {
+		let { resolvedAngularRadius: t, resolvedIntensityScale: n, resolvedSourceDisc: r, ...i } = e;
+		return i;
+	}, r = (e) => {
+		let r = (t) => ({
+			...n(e),
+			direction: mt(e.direction),
+			directionLayerId: t
+		});
+		if (!e.directionLayerId) return r(null);
+		let i = t.get(e.directionLayerId);
+		if (!i) return r(null);
+		let a = M(i.type);
+		if (!a) return {
+			...e,
+			direction: mt(e.direction)
+		};
+		let o = a.getLightSource?.(i.params) ?? null;
+		return o ? {
+			...n(e),
+			direction: mt(o.direction),
+			directionLayerId: e.directionLayerId,
+			...o.intensityScale === void 0 ? {} : { resolvedIntensityScale: o.intensityScale },
+			...o.angularRadius ? { resolvedAngularRadius: o.angularRadius } : {},
+			...o.rendersOwnDisc ? { resolvedSourceDisc: !0 } : {}
+		} : r(null);
 	}, i = (e) => e.map((e) => e.type === "group" ? {
 		...e,
 		children: i(e.children)
 	} : e.type === "moon" ? {
 		...e,
-		params: ut(e.params)
+		params: ft(e.params)
 	} : e.type === "clouds" ? {
 		...e,
 		params: {
@@ -332,26 +438,26 @@ function pt(e) {
 		nodes: i(e.nodes)
 	};
 }
-function mt(e) {
-	return e.version === 2 ? pt({
+function bt(e) {
+	return e.version === 2 ? vt({
 		...e,
-		geometry: e.geometry ?? dt
-	}) : pt({
+		geometry: e.geometry ?? pt
+	}) : vt({
 		composition: e.composition,
-		geometry: dt,
+		geometry: pt,
 		nodes: e.layers.map((e) => ({ ...e })),
 		version: 2
 	});
 }
 //#endregion
 //#region src/skybox/geometry.ts
-function ht(e) {
-	return e ?? dt;
+function xt(e) {
+	return e ?? pt;
 }
-function gt(e = dt) {
-	return ht(e).type === "sphere" ? new N.SphereGeometry(1, 64, 32) : new N.BoxGeometry(1, 1, 1);
+function St(e = pt) {
+	return xt(e).type === "sphere" ? new P.SphereGeometry(1, 64, 32) : new P.BoxGeometry(1, 1, 1);
 }
-function _t(e = 1, t = 25, n = 25) {
+function Ct(e = 1, t = 25, n = 25) {
 	let r = [], i = (t, n) => {
 		r.push(e * Math.sin(n) * Math.cos(t), e * Math.cos(n), e * Math.sin(n) * Math.sin(t));
 	};
@@ -369,11 +475,11 @@ function _t(e = 1, t = 25, n = 25) {
 			i(n, r), i(a, r);
 		}
 	}
-	return new N.BufferGeometry().setAttribute("position", new N.Float32BufferAttribute(r, 3));
+	return new P.BufferGeometry().setAttribute("position", new P.Float32BufferAttribute(r, 3));
 }
-function vt(e = dt) {
-	if (ht(e).type === "sphere") return _t();
-	let t = new N.BoxGeometry(1, 1, 1), n = new N.EdgesGeometry(t);
+function wt(e = pt) {
+	if (xt(e).type === "sphere") return Ct();
+	let t = new P.BoxGeometry(1, 1, 1), n = new P.EdgesGeometry(t);
 	return t.dispose(), n;
 }
 //#endregion
@@ -381,37 +487,37 @@ function vt(e = dt) {
 function q(e) {
 	return Number.isFinite(e) ? e.toFixed(8) : "0.0";
 }
-function yt(e) {
+function Tt(e) {
 	return `vec3<f32>(${q(e)})`;
 }
-function bt(e, t, n) {
+function Et(e, t, n) {
 	return `var ${e}: ${t} = ${n};`;
 }
-function xt(e, t, n) {
+function Dt(e, t, n) {
 	return `select(${n}, ${t}, ${e})`;
 }
-function St() {
+function Ot() {
 	return "effectColor = vec4<f32>(0.0, 0.0, 0.0, 0.0);";
 }
 //#endregion
 //#region src/layer-addons/builtins/clouds/mipped-texture.ts
-function Ct(e, t, n, r) {
-	let i = new G.DataTexture(e, t, n);
-	return i.format = G.RedFormat, i.type = G.UnsignedByteType, i.wrapS = r, i.wrapT = r, i.minFilter = G.LinearMipmapLinearFilter, i.magFilter = G.LinearFilter, i.generateMipmaps = !0, i.unpackAlignment = 1, i.needsUpdate = !0, i;
+function kt(e, t, n, r) {
+	let i = new W.DataTexture(e, t, n);
+	return i.format = W.RedFormat, i.type = W.UnsignedByteType, i.wrapS = r, i.wrapT = r, i.minFilter = W.LinearMipmapLinearFilter, i.magFilter = W.LinearFilter, i.generateMipmaps = !0, i.unpackAlignment = 1, i.needsUpdate = !0, i;
 }
 //#endregion
 //#region src/layer-addons/builtins/clouds/cloud-field.ts
-var wt = {
+var At = {
 	size: 512,
 	tiles: 6,
 	octaves: 5,
 	persistence: .5,
 	seed: 11
 };
-function Tt(e, t) {
+function jt(e, t) {
 	return Math.max(1, Math.floor(Math.log2(e / (4 * t))) + 1);
 }
-function Et(e) {
+function Mt(e) {
 	let t = new Uint8Array(512), n = new Uint8Array(256);
 	for (let e = 0; e < 256; e += 1) n[e] = e;
 	let r = e | 0, i = () => {
@@ -426,7 +532,7 @@ function Et(e) {
 	for (let e = 0; e < 512; e += 1) t[e] = n[e & 255];
 	return t;
 }
-var Dt = [
+var Nt = [
 	1,
 	-1,
 	1,
@@ -435,7 +541,7 @@ var Dt = [
 	-1,
 	0,
 	0
-], Ot = [
+], Pt = [
 	1,
 	1,
 	-1,
@@ -444,44 +550,45 @@ var Dt = [
 	0,
 	1,
 	-1
-], kt = (e) => e * e * e * (e * (e * 6 - 15) + 10), At = (e, t, n) => e + (t - e) * n;
-function jt(e, t, n, r) {
+], Ft = (e) => e * e * e * (e * (e * 6 - 15) + 10), It = (e, t, n) => e + (t - e) * n;
+function Lt(e, t, n, r) {
 	let i = Math.floor(t), a = Math.floor(n), o = t - i, s = n - a, c = (e) => (e % r + r) % r, l = c(i), u = c(i + 1), d = c(a), f = c(a + 1), p = (t, n, r, i) => {
 		let a = e[e[t & 255] + n & 255] & 7;
-		return Dt[a] * r + Ot[a] * i;
-	}, m = kt(o), h = kt(s);
-	return At(At(p(l, d, o, s), p(u, d, o - 1, s), m), At(p(l, f, o, s - 1), p(u, f, o - 1, s - 1), m), h);
+		return Nt[a] * r + Pt[a] * i;
+	}, m = Ft(o), h = Ft(s);
+	return It(It(p(l, d, o, s), p(u, d, o - 1, s), m), It(p(l, f, o, s - 1), p(u, f, o - 1, s - 1), m), h);
 }
-function Mt(e) {
-	let { size: t, tiles: n, persistence: r, seed: i } = e, a = Math.min(e.octaves, Tt(t, n)), o = Et(i), s = new Float32Array(t * t), c = Infinity, l = -Infinity, u = 0;
+function Rt(e) {
+	let { size: t, tiles: n, persistence: r, seed: i } = e, a = Math.min(e.octaves, jt(t, n)), o = Mt(i), s = new Float32Array(t * t), c = Infinity, l = -Infinity, u = 0;
 	for (let e = 0; e < t; e += 1) {
 		let i = e / t;
 		for (let e = 0; e < t; e += 1) {
 			let d = e / t, f = n, p = 1, m = 0, h = 0;
-			for (let e = 0; e < a; e += 1) m += jt(o, d * f, i * f, f) * p, h += p, f *= 2, p *= r;
+			for (let e = 0; e < a; e += 1) m += Lt(o, d * f, i * f, f) * p, h += p, f *= 2, p *= r;
 			let g = m / h;
 			g < c && (c = g), g > l && (l = g), s[u] = g, u += 1;
 		}
 	}
 	let d = l - c || 1, f = new Uint8Array(t * t);
 	for (let e = 0; e < s.length; e += 1) f[e] = Math.round((s[e] - c) / d * 255);
-	return Ct(f, t, t, G.RepeatWrapping);
+	return kt(f, t, t, W.RepeatWrapping);
 }
 //#endregion
 //#region src/layer-addons/builtins/clouds/custom-sky-model.ts
-var Nt = P(([e]) => z(.75).mul(z(1).add(e.mul(e)))), Pt = P(([e, t]) => {
+var zt = F(([e]) => z(.75).mul(z(1).add(e.mul(e)))), Bt = F(([e, t]) => {
 	let n = e.mul(e);
-	return z(1.5).mul(z(1).sub(n).div(z(2).add(n))).mul(z(1).add(t.mul(t))).div(_e(B(z(1).add(n).sub(z(2).mul(e).mul(t)), 1e-4), 1.5));
+	return z(1.5).mul(z(1).sub(n).div(z(2).add(n))).mul(z(1).add(t.mul(t))).div(ye(B(z(1).add(n).sub(z(2).mul(e).mul(t)), 1e-4), 1.5));
 });
-function Ft(e) {
+function Vt(e) {
 	return {
-		direction: H(new Ae(0, 1, 0)),
+		direction: H(new Ne(0, 1, 0)),
 		intensity: H(e.intensity),
-		tint: H(new Oe(e.tint)),
-		showDisc: H(+!!e.showDisc)
+		tint: H(new je(e.tint)),
+		showDisc: H(+!!e.showDisc),
+		angularRadius: H(0)
 	};
 }
-function It(e) {
+function Ht(e) {
 	return {
 		enabled: H(1),
 		altitude: H(e.altitude),
@@ -496,34 +603,34 @@ function It(e) {
 		seed: H(e.seed)
 	};
 }
-var Lt = Ce({
+var Ut = Te({
 	debugColor: "vec3",
 	radiance: "vec3",
 	transmission: "vec3"
 }, "CustomSkySample");
-function Rt(e, t = {}) {
+function Wt(e, t = {}) {
 	let n = {
 		kr: H(.0025),
 		km: H(.001),
-		sun: Ft({
+		sun: Vt({
 			intensity: 20,
 			tint: "#ffffff",
 			showDisc: !0
 		}),
-		moon: Ft({
+		moon: Vt({
 			intensity: .2,
 			tint: "#fff2e0",
 			showDisc: !0
 		}),
 		mieDirectionalG: H(-.99),
-		wavelength: H(new Ae(.65, .57, .475)),
+		wavelength: H(new Ne(.65, .57, .475)),
 		eyeHeight: H(.001),
 		mistDensity: H(.04),
 		mistHeight: H(.003),
-		samples: H(ce(5)),
+		samples: H(ue(5)),
 		exposure: H(2),
-		up: H(new Ae(0, 1, 0)),
-		cloudLow: It({
+		up: H(new Ne(0, 1, 0)),
+		cloudLow: Ht({
 			altitude: .015,
 			featureSize: .05,
 			speed: 1e-4,
@@ -535,7 +642,7 @@ function Rt(e, t = {}) {
 			phaseG: .7,
 			seed: 0
 		}),
-		cloudHigh: It({
+		cloudHigh: Ht({
 			altitude: .045,
 			featureSize: .09,
 			speed: 9e-5,
@@ -549,91 +656,93 @@ function Rt(e, t = {}) {
 		}),
 		fieldSize: H(512),
 		debugLayers: H(0)
-	}, r = [n.sun, n.moon], i = 10.25, a = 4 * Math.PI, o = .08, s = 1.9, c = Math.cos(s), l = Math.sin(s), u = we(e), d = P(([e]) => {
+	}, r = [n.sun, n.moon], i = 10.25, a = 4 * Math.PI, o = .08, s = 1.9, c = Math.cos(s), l = Math.sin(s), u = Ee(e), d = F(([e]) => {
 		let t = z(1).sub(e), n = z(-.00287).add(t.mul(z(.459).add(t.mul(z(3.83).add(t.mul(z(-6.8).add(t.mul(5.25))))))));
-		return z(.25).mul(R(de(n, 12)));
-	}), f = P(() => {
-		let e = pe;
+		return z(.25).mul(R(pe(n, 12)));
+	}), f = F(() => {
+		let e = he;
 		return e.z.assign(e.w), e;
-	})(), p = P(() => {
-		let e = U(1).div(_e(n.wavelength, U(4))), f = e.mul(n.kr.mul(a)).add(n.km.mul(a)), p = me(t.direction ?? ge.sub(I)), m = t.time ?? Te, h = z(10).add(n.eyeHeight), g = n.up.mul(h), _ = U(p.x, B(p.y, 0), p.z), v = _.div(B(le(_), 1e-4)), y = z(2).mul(L(g, v)), b = L(g, g).sub(i * i), x = z(.5).mul(y.negate().add(Se(B(y.mul(y).sub(b.mul(4)), 0)))), S = R(z(16).mul(z(10).sub(h))), C = L(v, g).div(h), w = S.mul(d(C));
-		function ee(e) {
-			let t = me(e.direction), r = e.tint.mul(e.intensity), i = L(p, t), a = i.negate(), o = L(t, n.up), s = z(1).div(t.y.abs().add(.15)), c = Ee(t.x, t.z).mul(s), l = s, u = R(f.mul(S.mul(d(o))).negate()), m = B(B(u.r, u.g), u.b);
+	})(), p = F(() => {
+		let e = ke(1).div(ye(n.wavelength, ke(4))), f = e.mul(n.kr.mul(a)).add(n.km.mul(a)), p = ge(t.direction ?? ve.sub(ne)), m = t.time ?? De, h = z(10).add(n.eyeHeight), g = n.up.mul(h), _ = ke(p.x, B(p.y, 0), p.z), v = _.div(B(de(_), 1e-4)), y = z(2).mul(le(g, v)), b = le(g, g).sub(i * i), x = z(.5).mul(y.negate().add(we(B(y.mul(y).sub(b.mul(4)), 0)))), S = R(z(16).mul(z(10).sub(h))), C = le(v, g).div(h), w = S.mul(d(C));
+		function T(e) {
+			let t = ge(e.direction), r = e.tint.mul(e.intensity), i = le(p, t), a = i.negate(), o = e.angularRadius, s = oe(B(L(ae(i, -1, 1)).sub(o), 0)), c = xe(o.greaterThan(0), s, i), l = c.negate(), u = le(t, n.up), m = z(1).div(t.y.abs().add(.15)), h = Oe(t.x, t.z).mul(m), g = m, _ = R(f.mul(S.mul(d(u))).negate()), v = B(B(_.r, _.g), _.b);
 			return {
 				light: e,
 				dir: t,
 				irradiance: r,
 				cosTheta: i,
 				phaseCos: a,
-				cosZenith: o,
-				slope: c,
-				pathLength: l,
-				groundTransmit: u,
-				relevant: e.intensity.mul(m).greaterThan(1e-4),
-				frontColor: U(0).toVar()
+				cosThetaEff: c,
+				phaseCosEff: l,
+				cosZenith: u,
+				slope: h,
+				pathLength: g,
+				groundTransmit: _,
+				relevant: e.intensity.mul(v).greaterThan(1e-4),
+				frontColor: ke(0).toVar()
 			};
 		}
-		let T = r.map(ee), E = z(n.samples), D = x.div(E), O = D.mul(4), k = v.mul(D), A = g.add(k.mul(.5)).toVar();
-		F({
-			start: ce(0),
+		let E = r.map(T), D = z(n.samples), O = x.div(D), k = O.mul(4), A = v.mul(O), j = g.add(A.mul(.5)).toVar();
+		I({
+			start: ue(0),
 			end: n.samples
 		}, () => {
-			let e = B(le(A), 1e-4), t = R(z(16).mul(z(10).sub(e))), n = d(L(v, A).div(e));
-			for (let r of T) {
-				let i = L(r.dir, A).div(e), a = w.add(t.mul(d(i).sub(n))), o = R(f.mul(B(a, 0)).negate());
-				r.frontColor.addAssign(o.mul(t.mul(O)));
+			let e = B(de(j), 1e-4), t = R(z(16).mul(z(10).sub(e))), n = d(le(v, j).div(e));
+			for (let r of E) {
+				let i = le(r.dir, j).div(e), a = w.add(t.mul(d(i).sub(n))), o = R(f.mul(B(a, 0)).negate());
+				r.frontColor.addAssign(o.mul(t.mul(k)));
 			}
-			A.addAssign(k);
+			j.addAssign(A);
 		});
-		let j = U(0).toVar(), M = U(0).toVar();
-		for (let t of T) {
-			let r = t.frontColor.mul(e.mul(n.kr)).mul(t.irradiance), i = t.frontColor.mul(n.km).mul(t.irradiance), a = Nt(t.phaseCos).mul(r);
-			M.addAssign(a), j.addAssign(a.add(Pt(n.mieDirectionalG, t.phaseCos).mul(i)));
+		let M = ke(0).toVar(), N = ke(0).toVar();
+		for (let t of E) {
+			let r = t.frontColor.mul(e.mul(n.kr)).mul(t.irradiance), i = t.frontColor.mul(n.km).mul(t.irradiance), a = zt(t.phaseCos).mul(r);
+			N.addAssign(a), M.addAssign(a.add(Bt(n.mieDirectionalG, t.phaseCosEff).mul(i)));
 		}
-		let N = R(f.mul(S.mul(d(L(p, g).div(h)))).negate()), te = T.reduce((e, t) => e.add(t.irradiance.mul(xe(.9999566769464484, .9999766769464484, t.cosTheta).mul(t.light.showDisc))), U(0)).mul(N).mul(xe(z(-.0093), z(0), p.y));
-		function P(e, t, n, r, i) {
+		let P = R(f.mul(S.mul(d(le(p, g).div(h)))).negate()), ee = E.reduce((e, t) => e.add(t.irradiance.mul(Ce(.9999566769464484, .9999766769464484, t.cosTheta).mul(t.light.showDisc))), ke(0)).mul(P).mul(Ce(z(-.0093), z(0), p.y));
+		function F(e, t, n, r, i) {
 			let a = u.sample(e).level(n).r, o = u.sample(t).level(r).r;
 			return {
 				a,
 				b: o,
-				level: fe(a, o, i.blend).mul(i.norm).add(i.bias)
+				level: me(a, o, i.blend).mul(i.norm).add(i.bias)
 			};
 		}
 		function re(e, t, n, r, i, a, o) {
-			let { a: s, b: c, level: l } = P(e, t, n, r, a), d = Ee(s.sub(.5), c.sub(.5)).mul(1), f = u.sample(e.mul(5).add(.37).add(d)).level(i).r, p = B(l.sub(V(1, o.coverage)), 0), m = o.density.mul(10), h = R(p.mul(m).negate());
+			let { a: s, b: c, level: l } = F(e, t, n, r, a), d = Oe(s.sub(.5), c.sub(.5)).mul(1), f = u.sample(e.mul(5).add(.37).add(d)).level(i).r, p = B(l.sub(V(1, o.coverage)), 0), m = o.density.mul(10), h = R(p.mul(m).negate());
 			return B(p.sub(f.mul(.12).mul(h)), 0).mul(m);
 		}
 		function ie(e, t, n, r, i, a) {
-			let { level: o } = P(e, t, n.add(2), r.add(2), i);
+			let { level: o } = F(e, t, n.add(2), r.add(2), i);
 			return B(o.sub(V(1, a)), 0);
 		}
-		function pe(e) {
-			return ue(B(B(le(oe(e)), le(se(e))).mul(n.fieldSize), 1e-6));
-		}
 		function he(e) {
-			let t = B(z(10).add(e), h.add(1e-4)), n = z(2).mul(L(g, p)), r = L(g, g).sub(t.mul(t)), i = z(.5).mul(n.negate().add(Se(B(n.mul(n).sub(r.mul(4)), 0))));
+			return fe(B(B(de(se(e)), de(ce(e))).mul(n.fieldSize), 1e-6));
+		}
+		function _e(e) {
+			let t = B(z(10).add(e), h.add(1e-4)), n = z(2).mul(le(g, p)), r = le(g, g).sub(t.mul(t)), i = z(.5).mul(n.negate().add(we(B(n.mul(n).sub(r.mul(4)), 0))));
 			return {
 				worldXZ: g.add(p.mul(i)).xz,
 				t: i,
 				shellRadius: t
 			};
 		}
-		function ve(e, t, n, r, i) {
-			let a = ae(t), o = be(t);
-			return Ee(e.x.mul(a).sub(e.y.mul(o)), e.x.mul(o).add(e.y.mul(a))).add(m.mul(n)).div(r).add(i);
+		function be(e, t, n, r, i) {
+			let a = oe(t), o = Se(t);
+			return Oe(e.x.mul(a).sub(e.y.mul(o)), e.x.mul(o).add(e.y.mul(a))).add(m.mul(n)).div(r).add(i);
 		}
-		function Ce(e, t) {
+		function Te(e, t) {
 			return {
-				uvA: ve(e, t.seed, t.speed, t.featureSize, t.seed),
-				uvB: ve(e, t.seed.add(s), t.morphSpeed, t.featureSize.mul(t.morphScale), t.seed.add(17.31))
+				uvA: be(e, t.seed, t.speed, t.featureSize, t.seed),
+				uvB: be(e, t.seed.add(s), t.morphSpeed, t.featureSize.mul(t.morphScale), t.seed.add(17.31))
 			};
 		}
-		function we(e) {
-			let { worldXZ: t, t: n, shellRadius: r } = he(e.altitude), { uvA: i, uvB: a } = Ce(t, e), o = e.morphBlend, s = z(1).div(Se(V(1, o).mul(V(1, o)).add(o.mul(o)))), c = {
+		function Ee(e) {
+			let { worldXZ: t, t: n, shellRadius: r } = _e(e.altitude), { uvA: i, uvB: a } = Te(t, e), o = e.morphBlend, s = z(1).div(we(V(1, o).mul(V(1, o)).add(o.mul(o)))), c = {
 				blend: o,
 				norm: s,
 				bias: z(.5).mul(V(1, s))
-			}, l = R(z(16).mul(z(10).sub(r))), u = L(g, p).add(n).div(r), m = B(w.sub(l.mul(d(u))), 0), h = R(f.mul(m).negate()), _ = pe(i), v = pe(a);
+			}, l = R(z(16).mul(z(10).sub(r))), u = le(g, p).add(n).div(r), m = B(w.sub(l.mul(d(u))), 0), h = R(f.mul(m).negate()), _ = he(i), v = he(a);
 			return {
 				worldXZ: t,
 				uvA: i,
@@ -647,42 +756,42 @@ function Rt(e, t = {}) {
 			};
 		}
 		function H(e, t, n, r) {
-			let { worldXZ: i, uvA: a, uvB: s, lodA: u, lodB: p, lodDetail: m, morph: h, shellDensity: g, airTransmit: _ } = t, v = re(a, s, u, p, m, h, e), y = V(1, R(v.negate())).toVar(), b = y.mul(V(2, y)), x = n.altitude.sub(e.altitude), S = B(x, 0), C = xe(z(0), z(.01), x).mul(n.enabled), w = u.add(ue(e.featureSize.div(n.featureSize))), ee = w.sub(ue(n.morphScale)), E = U(0).toVar();
-			for (let t of T) ne(t.relevant, () => {
-				let m = t.slope.div(e.featureSize).mul(o), _ = Ee(t.slope.x.mul(c).sub(t.slope.y.mul(l)), t.slope.x.mul(l).add(t.slope.y.mul(c))).div(e.featureSize.mul(e.morphScale)).mul(o), v = Ee(a).toVar(), y = Ee(s).toVar(), x = z(0).toVar();
-				F(4, () => {
+			let { worldXZ: i, uvA: a, uvB: s, lodA: u, lodB: p, lodDetail: m, morph: h, shellDensity: g, airTransmit: _ } = t, v = re(a, s, u, p, m, h, e), y = V(1, R(v.negate())).toVar(), b = y.mul(V(2, y)), x = n.altitude.sub(e.altitude), S = B(x, 0), C = Ce(z(0), z(.01), x).mul(n.enabled), w = u.add(fe(e.featureSize.div(n.featureSize))), T = w.sub(fe(n.morphScale)), D = ke(0).toVar();
+			for (let t of E) te(t.relevant, () => {
+				let m = t.slope.div(e.featureSize).mul(o), _ = Oe(t.slope.x.mul(c).sub(t.slope.y.mul(l)), t.slope.x.mul(l).add(t.slope.y.mul(c))).div(e.featureSize.mul(e.morphScale)).mul(o), v = Oe(a).toVar(), y = Oe(s).toVar(), x = z(0).toVar();
+				I(4, () => {
 					v.addAssign(m), y.addAssign(_), x.addAssign(ie(v, y, u, p, h, e.coverage));
 				});
-				let T = x.mul(1 / 4).mul(e.density).mul(10).mul(t.pathLength).toVar(), D = Ce(i.add(t.slope.mul(S)), n);
-				T.addAssign(ie(D.uvA, D.uvB, w, ee, r.morph, n.coverage).mul(n.density).mul(10).mul(.2).mul(t.pathLength).mul(C));
-				let O = t.irradiance.mul(R(f.mul(g.mul(d(t.cosZenith))).negate())), k = z(0);
-				for (let n = 0; n < 3; n += 1) k = k.add(z(.6 ** n).mul(Pt(e.phaseG.mul(.75 ** n), t.cosTheta)).mul(R(T.mul(.5 ** n).negate())));
-				let A = xe(e.phaseG.sub(.3), de(e.phaseG.add(.2), .98), t.cosTheta);
-				E.addAssign(O.mul(.06).mul(k).mul(fe(b, z(1), A)));
+				let E = x.mul(1 / 4).mul(e.density).mul(10).mul(t.pathLength).toVar(), O = Te(i.add(t.slope.mul(S)), n);
+				E.addAssign(ie(O.uvA, O.uvB, w, T, r.morph, n.coverage).mul(n.density).mul(10).mul(.2).mul(t.pathLength).mul(C));
+				let k = t.irradiance.mul(R(f.mul(g.mul(d(t.cosZenith))).negate())), A = z(0);
+				for (let n = 0; n < 3; n += 1) A = A.add(z(.6 ** n).mul(Bt(e.phaseG.mul(.75 ** n), t.cosThetaEff)).mul(R(E.mul(.5 ** n).negate())));
+				let j = Ce(e.phaseG.sub(.3), pe(e.phaseG.add(.2), .98), t.cosThetaEff);
+				D.addAssign(k.mul(.06).mul(A).mul(me(b, z(1), j)));
 			});
-			let D = M.mul(.9).mul(R(v.mul(.25).negate()));
+			let O = N.mul(.9).mul(R(v.mul(.25).negate()));
 			return {
-				color: E.add(D).mul(_).add(M.mul(V(1, _))),
+				color: D.add(O).mul(_).add(N.mul(V(1, _))),
 				alpha: y
 			};
 		}
-		let De = we(n.cloudLow), W = we(n.cloudHigh), G = z(0).toVar(), Oe = z(0).toVar(), ke = U(0).toVar(), Ae = U(0).toVar();
-		ne(p.y.greaterThan(0).and(n.cloudHigh.enabled.greaterThan(0)).and(n.cloudHigh.coverage.greaterThan(0)), () => {
-			let e = H(n.cloudHigh, W, n.cloudLow, De);
-			Oe.assign(e.alpha), Ae.assign(e.color);
-		}), ne(p.y.greaterThan(0).and(n.cloudLow.enabled.greaterThan(0)).and(n.cloudLow.coverage.greaterThan(0)), () => {
-			let e = H(n.cloudLow, De, n.cloudHigh, W);
-			G.assign(e.alpha), ke.assign(e.color);
+		let Ae = Ee(n.cloudLow), U = Ee(n.cloudHigh), W = z(0).toVar(), je = z(0).toVar(), Me = ke(0).toVar(), Ne = ke(0).toVar();
+		te(p.y.greaterThan(0).and(n.cloudHigh.enabled.greaterThan(0)).and(n.cloudHigh.coverage.greaterThan(0)), () => {
+			let e = H(n.cloudHigh, U, n.cloudLow, Ae);
+			je.assign(e.alpha), Ne.assign(e.color);
+		}), te(p.y.greaterThan(0).and(n.cloudLow.enabled.greaterThan(0)).and(n.cloudLow.coverage.greaterThan(0)), () => {
+			let e = H(n.cloudLow, Ae, n.cloudHigh, U);
+			W.assign(e.alpha), Me.assign(e.color);
 		});
-		let je = n.cloudHigh.altitude.greaterThanEqual(n.cloudLow.altitude), Me = ye(je, Ae, ke), Ne = ye(je, Oe, G), Pe = ye(je, ke, Ae), Fe = ye(je, G, Oe);
-		j.assign(fe(j, Me, Ne)), j.assign(fe(j, Pe, Fe)), j.addAssign(te.mul(V(1, Ne)).mul(V(1, Fe)));
-		let Ie = R(n.mistDensity.mul(R(n.eyeHeight.div(n.mistHeight).negate())).div(B(p.y, .015)).negate()), Le = T.reduce((e, t) => e.add(t.irradiance.mul(t.groundTransmit).mul(z(.05).add(Pt(z(-.5), t.phaseCos).mul(.02)))), U(0));
-		j.assign(j.mul(Ie).add(Le.mul(V(1, Ie))));
-		let Re = U(G, Oe, G.mul(Oe)), ze = V(1, Ne).mul(V(1, Fe));
-		return Lt(Re, j, N.mul(ze).mul(Ie));
-	})(), m = P(() => {
+		let Pe = n.cloudHigh.altitude.greaterThanEqual(n.cloudLow.altitude), Fe = xe(Pe, Ne, Me), Ie = xe(Pe, je, W), Le = xe(Pe, Me, Ne), Re = xe(Pe, W, je);
+		M.assign(me(M, Fe, Ie)), M.assign(me(M, Le, Re)), M.addAssign(ee.mul(V(1, Ie)).mul(V(1, Re)));
+		let ze = R(n.mistDensity.mul(R(n.eyeHeight.div(n.mistHeight).negate())).div(B(p.y, .015)).negate()), Be = E.reduce((e, t) => e.add(t.irradiance.mul(t.groundTransmit).mul(z(.05).add(Bt(z(-.5), t.phaseCosEff).mul(.02)))), ke(0));
+		M.assign(M.mul(ze).add(Be.mul(V(1, ze))));
+		let Ve = ke(W, je, W.mul(je)), He = V(1, Ie).mul(V(1, Re));
+		return Ut(Ve, M, P.mul(He).mul(ze));
+	})(), m = F(() => {
 		let e = p;
-		return De(fe(V(1, R(e.get("radiance").mul(n.exposure).negate())), e.get("debugColor"), n.debugLayers), 1);
+		return Ae(me(V(1, R(e.get("radiance").mul(n.exposure).negate())), e.get("debugColor"), n.debugLayers), 1);
 	})();
 	function h(e) {
 		u.value = e;
@@ -697,21 +806,21 @@ function Rt(e, t = {}) {
 }
 //#endregion
 //#region src/layer-addons/builtins/clouds.ts
-function zt(e, t) {
-	let n = N.MathUtils.degToRad(90 - e), r = N.MathUtils.degToRad(t), i = new N.Vector3().setFromSphericalCoords(1, n, r);
+function Gt(e, t) {
+	let n = P.MathUtils.degToRad(90 - e), r = P.MathUtils.degToRad(t), i = new P.Vector3().setFromSphericalCoords(1, n, r);
 	return [
 		i.x,
 		i.y,
 		i.z
 	];
 }
-var Bt = {
-	direction: zt(18, 180),
+var Kt = {
+	direction: Gt(18, 180),
 	directionLayerId: null,
 	disc: !0,
 	intensity: 20,
 	tint: "#ffffff"
-}, Vt = {
+}, qt = {
 	cloudHigh: {
 		altitude: .045,
 		coverage: .5,
@@ -739,14 +848,14 @@ var Bt = {
 	debugLayers: !1,
 	exposure: 2,
 	eyeHeight: .001,
-	field: wt,
+	field: At,
 	km: .001,
 	kr: .0025,
 	mieDirectionalG: -.99,
 	mistDensity: .04,
 	mistHeight: .003,
 	moon: {
-		direction: zt(-30, 0),
+		direction: Gt(-30, 0),
 		directionLayerId: null,
 		disc: !0,
 		intensity: .2,
@@ -754,9 +863,9 @@ var Bt = {
 	},
 	motionMode: "static",
 	samples: 5,
-	sun: Bt,
+	sun: Kt,
 	time: 0
-}, Ht = {
+}, Jt = {
 	cloudHigh: {
 		altitude: .045,
 		coverage: .48,
@@ -784,14 +893,14 @@ var Bt = {
 	debugLayers: !1,
 	exposure: 1,
 	eyeHeight: .001,
-	field: wt,
+	field: At,
 	km: .0104,
 	kr: 7e-4,
 	mieDirectionalG: -.956,
 	mistDensity: .12,
 	mistHeight: .004,
 	moon: {
-		direction: zt(11.1, 180),
+		direction: Gt(11.1, 180),
 		directionLayerId: null,
 		disc: !1,
 		intensity: 1.1,
@@ -800,7 +909,7 @@ var Bt = {
 	motionMode: "static",
 	samples: 9,
 	sun: {
-		direction: zt(-12.8, 180),
+		direction: Gt(-12.8, 180),
 		directionLayerId: null,
 		disc: !1,
 		intensity: 0,
@@ -808,7 +917,7 @@ var Bt = {
 	},
 	time: 0
 };
-function Ut(e) {
+function Yt(e) {
 	return {
 		...e,
 		cloudHigh: { ...e.cloudHigh },
@@ -824,10 +933,10 @@ function Ut(e) {
 		}
 	};
 }
-function Wt() {
-	return Ut(Vt);
+function Xt() {
+	return Yt(qt);
 }
-function Gt(e) {
+function Zt(e) {
 	return [
 		e.size,
 		e.tiles,
@@ -836,7 +945,7 @@ function Gt(e) {
 		e.seed
 	].join(":");
 }
-function Kt(e) {
+function Qt(e) {
 	return {
 		octaves: e.octaves,
 		persistence: e.persistence,
@@ -845,7 +954,7 @@ function Kt(e) {
 		tiles: e.tiles
 	};
 }
-function qt(e, t) {
+function $t(e, t) {
 	let n = /* @__PURE__ */ new Set(), r = !1, i = (e) => {
 		e.forEach((e) => {
 			if (e.type === "group") {
@@ -854,9 +963,9 @@ function qt(e, t) {
 			}
 			if (e.type !== "clouds") return;
 			n.add(e.id);
-			let a = Gt(e.params.field), o = t.get(e.id);
+			let a = Zt(e.params.field), o = t.get(e.id);
 			if (o?.userData.cloudFieldKey === a || !e.enabled) return;
-			let s = Mt(Kt(e.params.field));
+			let s = Rt(Qt(e.params.field));
 			s.name = `Cloud field ${e.id}`, s.userData.cloudFieldKey = a, t.set(e.id, s), o?.dispose(), r = !0;
 		});
 	};
@@ -864,25 +973,25 @@ function qt(e, t) {
 		n.has(e) || (i.dispose(), t.delete(e), r = !0);
 	}), r;
 }
-function Jt(e) {
+function en(e) {
 	e.forEach((e) => e.dispose()), e.clear();
 }
-function Yt(e, t) {
+function tn(e, t) {
 	e?.sampleData.forEach((e, n) => {
 		let r = t.get(n);
 		r && e.model.setFieldTexture(r);
 	});
 }
-function Xt(e, t) {
-	t.direction.value.set(...e.direction).normalize(), t.intensity.value = e.intensity, t.tint.value.set(e.tint), t.showDisc.value = +!!e.disc;
+function nn(e, t) {
+	t.direction.value.set(...e.direction).normalize(), t.intensity.value = e.intensity * (e.resolvedIntensityScale ?? 1), t.tint.value.set(e.tint), t.showDisc.value = e.disc && !e.resolvedSourceDisc ? 1 : 0, t.angularRadius.value = e.resolvedAngularRadius ?? 0;
 }
-function Zt(e, t) {
+function rn(e, t) {
 	t.enabled.value = +!!e.enabled, t.altitude.value = e.altitude, t.featureSize.value = e.featureSize, t.speed.value = e.speed, t.morphBlend.value = e.morphBlend, t.morphScale.value = e.morphScale, t.morphSpeed.value = e.morphSpeed, t.coverage.value = e.coverage, t.density.value = e.density, t.phaseG.value = e.phaseG;
 }
-function Qt(e, t) {
-	e.uniforms.kr.value = t.kr, e.uniforms.km.value = t.km, e.uniforms.mieDirectionalG.value = t.mieDirectionalG, e.uniforms.samples.value = Math.round(t.samples), e.uniforms.eyeHeight.value = t.eyeHeight, e.uniforms.mistDensity.value = t.mistDensity, e.uniforms.mistHeight.value = t.mistHeight, e.uniforms.exposure.value = t.exposure, e.uniforms.fieldSize.value = t.field.size, e.uniforms.debugLayers.value = +!!t.debugLayers, Xt(t.sun, e.uniforms.sun), Xt(t.moon, e.uniforms.moon), Zt(t.cloudLow, e.uniforms.cloudLow), Zt(t.cloudHigh, e.uniforms.cloudHigh);
+function an(e, t) {
+	e.uniforms.kr.value = t.kr, e.uniforms.km.value = t.km, e.uniforms.mieDirectionalG.value = t.mieDirectionalG, e.uniforms.samples.value = Math.round(t.samples), e.uniforms.eyeHeight.value = t.eyeHeight, e.uniforms.mistDensity.value = t.mistDensity, e.uniforms.mistHeight.value = t.mistHeight, e.uniforms.exposure.value = t.exposure, e.uniforms.fieldSize.value = t.field.size, e.uniforms.debugLayers.value = +!!t.debugLayers, nn(t.sun, e.uniforms.sun), nn(t.moon, e.uniforms.moon), rn(t.cloudLow, e.uniforms.cloudLow), rn(t.cloudHigh, e.uniforms.cloudHigh);
 }
-function $t(e) {
+function on(e) {
 	let t = [], n = (e) => {
 		e.forEach((e) => {
 			if (e.enabled) {
@@ -900,7 +1009,7 @@ function $t(e) {
 	};
 	return n(e), t;
 }
-function en(e) {
+function sn(e) {
 	return e.map((e) => ({
 		layerId: e.layer.id,
 		model: null,
@@ -908,16 +1017,16 @@ function en(e) {
 		time: null
 	}));
 }
-function tn({ bindings: e, direction: t, resourceTextures: n, uniforms: r }) {
+function cn({ bindings: e, direction: t, resourceTextures: n, uniforms: r }) {
 	let i = /* @__PURE__ */ new Map(), a = {}, o = {};
 	return e.forEach((e, s) => {
 		let c = e.layer.params, l = n.get(e.layer.id);
 		if (!l) return;
-		let u = H(c.time), d = Rt(l, {
+		let u = H(c.time), d = Wt(l, {
 			direction: t,
 			time: u
 		});
-		Qt(d, c), r[s].model = d, r[s].time = u;
+		an(d, c), r[s].model = d, r[s].time = u;
 		let f = {
 			model: d,
 			sampleNode: d.sampleNode,
@@ -930,16 +1039,16 @@ function tn({ bindings: e, direction: t, resourceTextures: n, uniforms: r }) {
 		textureSlots: o
 	};
 }
-function nn(e, t) {
+function ln(e, t) {
 	let n = e.find((e) => e.layerId === t.id);
-	n?.model && (Qt(n.model, t.params), n.motionMode = t.params.motionMode, t.params.motionMode === "static" && n.time && (n.time.value = t.params.time));
+	n?.model && (an(n.model, t.params), n.motionMode = t.params.motionMode, t.params.motionMode === "static" && n.time && (n.time.value = t.params.time));
 }
-function rn(e, t) {
+function un(e, t) {
 	e.forEach((e) => {
 		e.time && e.motionMode === "dynamic" && (e.time.value = t);
 	});
 }
-function an(e) {
+function dn(e) {
 	let t = e.parameterPrefix;
 	return `{
     let cloudsRadiance = ${t}Radiance;
@@ -964,8 +1073,8 @@ function an(e) {
     effectColor = vec4<f32>(cloudsSceneLinear, 1.0);
   }`;
 }
-var on = {
-	collect: $t,
+var fn = {
+	collect: on,
 	createCoverageExpression: (e, t, n) => {
 		let r = n.bindingsByLayerId.get(e.id), i = n.opacityRef ?? (e.opacity / 100).toFixed(8);
 		return r ? `transmissionAbove = transmissionAbove * mix(
@@ -983,9 +1092,9 @@ var on = {
 	]).join(""),
 	createSampleExpression: (e, t, n) => {
 		let r = n.bindingsByLayerId.get(e.id);
-		return r ? an(r) : St();
+		return r ? dn(r) : Ot();
 	},
-	createSampleNodes: tn,
+	createSampleNodes: cn,
 	createSampleParameters: (e, t, n) => {
 		let r = n;
 		return Object.fromEntries(e.flatMap((e) => {
@@ -999,35 +1108,36 @@ var on = {
 			];
 		}));
 	},
-	createUniforms: en,
+	createUniforms: sn,
 	getTopologyKey: () => ({}),
 	type: "clouds",
-	updateTime: rn,
-	updateUniforms: nn
+	updateTime: un,
+	updateUniforms: ln
 };
 w({
 	type: "clouds",
 	updateLive: (e, t) => e.applyLayerParams(t),
-	wgsl: on,
-	getTopologyKey: (e) => on.getTopologyKey(e)
+	wgsl: fn,
+	getTopologyKey: (e) => fn.getTopologyKey(e),
+	consumesLightSources: !0
 });
 //#endregion
 //#region src/skybox/stops.ts
-function sn(e) {
+function pn(e) {
 	return [...e.stops].map((e) => ({
 		color: e.color,
-		midpoint: O((e.midpoint ?? 50) / 100, .01, .99),
-		opacity: O(e.opacity / 100),
-		t: O(e.location / 100)
+		midpoint: k((e.midpoint ?? 50) / 100, .01, .99),
+		opacity: k(e.opacity / 100),
+		t: k(e.location / 100)
 	})).sort((e, t) => e.t - t.t);
 }
-function cn(t) {
+function mn(t) {
 	let [n, r, i] = e(t.color);
-	return new N.Vector4(n, r, i, t.opacity);
+	return new P.Vector4(n, r, i, t.opacity);
 }
 //#endregion
 //#region src/layer-addons/builtins/gradient.ts
-function ln(e) {
+function hn(e) {
 	let t = e * Math.PI / 180;
 	return [
 		Math.sin(t),
@@ -1035,19 +1145,19 @@ function ln(e) {
 		0
 	];
 }
-function un(e, t) {
-	let n = ln(t.rotation), r = e[0] * n[0] + e[1] * n[1] + e[2] * n[2];
+function gn(e, t) {
+	let n = hn(t.rotation), r = e[0] * n[0] + e[1] * n[1] + e[2] * n[2];
 	return h(o(t.stops), r * .5 + .5);
 }
-function dn(e) {
+function _n(e) {
 	let t = e * Math.PI / 180;
-	return new N.Vector3(Math.sin(t), Math.cos(t), 0).normalize();
+	return new P.Vector3(Math.sin(t), Math.cos(t), 0).normalize();
 }
-function fn(e) {
+function vn(e) {
 	return e.map((e) => {
-		let t = sn(e.layer.params);
+		let t = pn(e.layer.params);
 		return {
-			axis: H(dn(e.layer.params.rotation)),
+			axis: H(_n(e.layer.params.rotation)),
 			layerId: e.layer.id,
 			stops: Array.from({ length: e.stopCount }, (e, n) => {
 				let r = t[n] ?? {
@@ -1057,7 +1167,7 @@ function fn(e) {
 					t: 0
 				};
 				return {
-					color: H(cn(r)),
+					color: H(mn(r)),
 					midpoint: H(r.midpoint),
 					t: H(r.t)
 				};
@@ -1065,21 +1175,21 @@ function fn(e) {
 		};
 	});
 }
-function pn(e, t) {
+function yn(e, t) {
 	let n = e.find((e) => e.layerId === t.id);
 	if (!n) return;
-	let r = sn(t.params);
-	n.axis.value.copy(dn(t.params.rotation)), n.stops.forEach((e, t) => {
+	let r = pn(t.params);
+	n.axis.value.copy(_n(t.params.rotation)), n.stops.forEach((e, t) => {
 		let n = r[t] ?? {
 			color: "#000000",
 			midpoint: .5,
 			opacity: 0,
 			t: 0
 		};
-		e.color.value.copy(cn(n)), e.midpoint.value = n.midpoint, e.t.value = n.t;
+		e.color.value.copy(mn(n)), e.midpoint.value = n.midpoint, e.t.value = n.t;
 	});
 }
-function mn(e) {
+function bn(e) {
 	let t = [];
 	function n(e) {
 		e.forEach((e) => {
@@ -1102,7 +1212,7 @@ function mn(e) {
 	}
 	return n(e), t;
 }
-function hn(e) {
+function xn(e) {
 	if (e.stopCount === 0) return "effectColor = vec4<f32>(0.0, 0.0, 0.0, 0.0);";
 	let t = Array.from({ length: Math.max(0, e.stopCount - 1) }, (t, n) => {
 		let r = `${e.parameterPrefix}StopT${n}`, i = `${e.parameterPrefix}StopT${n + 1}`, a = `localT${n}`, o = `segmentMidpoint${n}`, s = `midpointT${n}`, c = `${e.parameterPrefix}StopMidpoint${n}`, l = `${a} / max(${o} * 2.0, 0.00001)`, u = `select(${`0.5 + (${a} - ${o}) / max((1.0 - ${o}) * 2.0, 0.00001)`}, ${l}, ${a} <= ${o})`;
@@ -1122,8 +1232,8 @@ function hn(e) {
     }
   }`;
 }
-var gn = {
-	collect: mn,
+var Sn = {
+	collect: bn,
 	createParameterDeclarations: (e) => e.flatMap((e) => [`,
       ${e.parameterPrefix}Axis: vec3<f32>`, ...Array.from({ length: e.stopCount }, (t, n) => [
 		`,
@@ -1135,7 +1245,7 @@ var gn = {
 	]).flat()]).join(""),
 	createSampleExpression: (e, t, n) => {
 		let r = n.bindingsByLayerId.get(e.id);
-		return r ? hn(r) : St();
+		return r ? xn(r) : Ot();
 	},
 	createSampleParameters: (e, t) => Object.fromEntries(e.flatMap((e) => {
 		let n = t[e.index];
@@ -1145,39 +1255,39 @@ var gn = {
 			[`${e.parameterPrefix}StopT${r}`, n.stops[r].t]
 		]).flat()];
 	})),
-	createUniforms: fn,
+	createUniforms: vn,
 	getTopologyKey: (e) => ({
 		mode: e.params.mode,
 		stopCount: e.params.stops.length
 	}),
 	type: "gradient",
-	updateUniforms: pn
+	updateUniforms: yn
 };
 w({
 	type: "gradient",
-	sampleCpu: (e, t) => un(e, t),
+	sampleCpu: (e, t) => gn(e, t),
 	updateLive: (e, t) => e.applyLayerParams(t),
-	wgsl: gn,
-	getTopologyKey: (e) => gn.getTopologyKey(e)
+	wgsl: Sn,
+	getTopologyKey: (e) => Sn.getTopologyKey(e)
 });
 //#endregion
 //#region src/skybox/colors.ts
-function _n(t) {
+function Cn(t) {
 	let [n, r, i] = e(t);
-	return new N.Vector3(n, r, i);
+	return new P.Vector3(n, r, i);
 }
 //#endregion
 //#region src/layer-addons/builtins/field-gradient.ts
-function vn(t, n) {
+function wn(t, n) {
 	if (n.anchors.length === 0) return [
 		0,
 		0,
 		0,
 		0
 	];
-	let r = i(t, O(n.amplitude, 0, .6), Math.max(1e-4, n.frequency)), a = 0, o = 0, s = 0, c = 0;
+	let r = i(t, k(n.amplitude, 0, .6), Math.max(1e-4, n.frequency)), a = 0, o = 0, s = 0, c = 0;
 	return n.anchors.forEach((t) => {
-		let i = f(r, ee(t.x, t.y)), l = n.mode === "gaussian" ? Math.exp(-(i * i) / (2 * (.46 / n.power) ** 2)) : 1 / (i + 5e-4) ** n.power, u = e(t.color);
+		let i = f(r, T(t.x, t.y)), l = n.mode === "gaussian" ? Math.exp(-(i * i) / (2 * (.46 / n.power) ** 2)) : 1 / (i + 5e-4) ** n.power, u = e(t.color);
 		a += u[0] * l, o += u[1] * l, s += u[2] * l, c += l;
 	}), c <= 0 ? [
 		0,
@@ -1191,16 +1301,16 @@ function vn(t, n) {
 		1
 	];
 }
-function yn(e) {
+function Tn(e) {
 	return +(e === "gaussian");
 }
-function bn(e, t) {
-	let n = (O(e) - .5) * Math.PI * 2, r = (.5 - O(t)) * Math.PI, i = Math.cos(r);
-	return new N.Vector3(i * Math.cos(n), Math.sin(r), i * Math.sin(n)).normalize();
+function En(e, t) {
+	let n = (k(e) - .5) * Math.PI * 2, r = (.5 - k(t)) * Math.PI, i = Math.cos(r);
+	return new P.Vector3(i * Math.cos(n), Math.sin(r), i * Math.sin(n)).normalize();
 }
-function xn(e) {
+function Dn(e) {
 	return e.map((e) => ({
-		amplitude: H(O(e.layer.params.amplitude, 0, .6)),
+		amplitude: H(k(e.layer.params.amplitude, 0, .6)),
 		anchors: Array.from({ length: e.anchorCount }, (t, n) => {
 			let r = e.layer.params.anchors[n] ?? {
 				color: "#000000",
@@ -1208,28 +1318,28 @@ function xn(e) {
 				y: .5
 			};
 			return {
-				color: H(_n(r.color)),
-				direction: H(bn(r.x, r.y))
+				color: H(Cn(r.color)),
+				direction: H(En(r.x, r.y))
 			};
 		}),
 		frequency: H(Math.max(1e-4, e.layer.params.frequency)),
 		layerId: e.layer.id,
-		mode: H(yn(e.layer.params.mode)),
+		mode: H(Tn(e.layer.params.mode)),
 		power: H(Math.max(1e-4, e.layer.params.power))
 	}));
 }
-function Sn(e, t) {
+function On(e, t) {
 	let n = e.find((e) => e.layerId === t.id);
-	n && (n.amplitude.value = O(t.params.amplitude, 0, .6), n.frequency.value = Math.max(1e-4, t.params.frequency), n.mode.value = yn(t.params.mode), n.power.value = Math.max(1e-4, t.params.power), n.anchors.forEach((e, n) => {
+	n && (n.amplitude.value = k(t.params.amplitude, 0, .6), n.frequency.value = Math.max(1e-4, t.params.frequency), n.mode.value = Tn(t.params.mode), n.power.value = Math.max(1e-4, t.params.power), n.anchors.forEach((e, n) => {
 		let r = t.params.anchors[n] ?? {
 			color: "#000000",
 			x: .5,
 			y: .5
 		};
-		e.color.value.copy(_n(r.color)), e.direction.value.copy(bn(r.x, r.y));
+		e.color.value.copy(Cn(r.color)), e.direction.value.copy(En(r.x, r.y));
 	}));
 }
-function Cn(e) {
+function kn(e) {
 	let t = [];
 	function n(e) {
 		e.forEach((e) => {
@@ -1252,7 +1362,7 @@ function Cn(e) {
 	}
 	return n(e), t;
 }
-function wn(e) {
+function An(e) {
 	if (e.anchorCount === 0) return "effectColor = vec4<f32>(0.0, 0.0, 0.0, 0.0);";
 	let t = Array.from({ length: e.anchorCount }, (t, n) => `{
         let anchorDirection = normalize(${e.parameterPrefix}AnchorDirection${n});
@@ -1267,7 +1377,7 @@ function wn(e) {
 	return `{
     let warpAmplitude = clamp(${e.parameterPrefix}Amplitude, 0.0, 0.6);
     let warpFrequency = max(${e.parameterPrefix}Frequency, 0.0001);
-    ${bt("fieldDirection", "vec3<f32>", "direction")}
+    ${Et("fieldDirection", "vec3<f32>", "direction")}
     let warpScale = warpAmplitude;
     if (warpScale > 0.0) {
       let warpX = sin((direction.y * warpFrequency + 0.23) * ${q(Math.PI * 2)}) * cos((direction.z * warpFrequency + 0.41) * ${q(Math.PI * 2)});
@@ -1275,8 +1385,8 @@ function wn(e) {
       let warpZ = sin((direction.x * warpFrequency - 0.31) * ${q(Math.PI * 2)}) * cos((direction.y * warpFrequency + 0.29) * ${q(Math.PI * 2)});
       fieldDirection = normalize(direction + vec3<f32>(warpX, warpY, warpZ) * warpScale);
     }
-    ${bt("weightedColor", "vec3<f32>", "vec3<f32>(0.0)")}
-    ${bt("weightSum", "f32", "0.0")}
+    ${Et("weightedColor", "vec3<f32>", "vec3<f32>(0.0)")}
+    ${Et("weightSum", "f32", "0.0")}
     ${t}
     if (weightSum > 0.0) {
       effectColor = vec4<f32>(weightedColor / weightSum, 1.0);
@@ -1285,8 +1395,8 @@ function wn(e) {
     }
   }`;
 }
-var Tn = {
-	collect: Cn,
+var jn = {
+	collect: kn,
 	createParameterDeclarations: (e) => e.flatMap((e) => [
 		`,
       ${e.parameterPrefix}Amplitude: f32`,
@@ -1302,7 +1412,7 @@ var Tn = {
 	]).join(""),
 	createSampleExpression: (e, t, n) => {
 		let r = n.bindingsByLayerId.get(e.id);
-		return r ? wn(r) : St();
+		return r ? An(r) : Ot();
 	},
 	createSampleParameters: (e, t) => Object.fromEntries(e.flatMap((e) => {
 		let n = t[e.index];
@@ -1314,33 +1424,33 @@ var Tn = {
 			...Array.from({ length: e.anchorCount }, (t, r) => [[`${e.parameterPrefix}AnchorDirection${r}`, n.anchors[r].direction], [`${e.parameterPrefix}AnchorColor${r}`, n.anchors[r].color]]).flat()
 		];
 	})),
-	createUniforms: xn,
+	createUniforms: Dn,
 	getTopologyKey: (e) => ({ anchorCount: e.params.anchors.length }),
 	type: "field-gradient",
-	updateUniforms: Sn
+	updateUniforms: On
 };
 w({
 	type: "field-gradient",
-	sampleCpu: (e, t) => vn(e, t),
+	sampleCpu: (e, t) => wn(e, t),
 	updateLive: (e, t) => e.applyLayerParams(t),
-	wgsl: Tn,
-	getTopologyKey: (e) => Tn.getTopologyKey(e)
+	wgsl: jn,
+	getTopologyKey: (e) => jn.getTopologyKey(e)
 });
 //#endregion
 //#region src/skybox/empty-texture.ts
-var En = new N.DataTexture(new Uint8Array([
+var Mn = new P.DataTexture(new Uint8Array([
 	0,
 	0,
 	0,
 	0
-]), 1, 1, N.RGBAFormat);
-En.colorSpace = N.SRGBColorSpace, En.needsUpdate = !0;
+]), 1, 1, P.RGBAFormat);
+Mn.colorSpace = P.SRGBColorSpace, Mn.needsUpdate = !0;
 //#endregion
 //#region src/skybox/overlay.ts
-var Dn = .18, On = .75, kn = 1.75, An = 1e-4, jn = .01;
+var Nn = .18, Pn = .75, Fn = 1.75, In = 1e-4, Ln = .01;
 //#endregion
 //#region src/layer-addons/builtins/image.ts
-function Mn(e, t) {
+function Rn(e, t) {
 	let n = t.placement;
 	if (!n || !t.pixels || t.width <= 0 || t.height <= 0) return [
 		0,
@@ -1348,7 +1458,7 @@ function Mn(e, t) {
 		0,
 		0
 	];
-	let r = rt(e, n);
+	let r = at(e, n);
 	if (!r) return [
 		0,
 		0,
@@ -1363,26 +1473,26 @@ function Mn(e, t) {
 		0
 	];
 	let o = i * (t.width - 1), s = a * (t.height - 1), c = Math.floor(o), l = Math.floor(s), u = c + 1, d = l + 1, f = o - c, m = s - l;
-	return p(p(M(t, c, l), M(t, u, l), f), p(M(t, c, d), M(t, u, d), f), m);
+	return p(p(N(t, c, l), N(t, u, l), f), p(N(t, c, d), N(t, u, d), f), m);
 }
-function Nn(e) {
+function zn(e) {
 	if (!e) return {
-		centerDirection: new N.Vector3(0, 0, -1),
-		halfSize: new N.Vector2(0, 0),
-		tangentX: new N.Vector3(1, 0, 0),
-		tangentY: new N.Vector3(0, 1, 0)
+		centerDirection: new P.Vector3(0, 0, -1),
+		halfSize: new P.Vector2(0, 0),
+		tangentX: new P.Vector3(1, 0, 0),
+		tangentY: new P.Vector3(0, 1, 0)
 	};
-	let t = Ye(e);
+	let t = K(e);
 	return {
-		centerDirection: new N.Vector3(...t.centerDirection),
-		halfSize: new N.Vector2(Math.max(0, Math.tan(t.angularWidth / 2)), Math.max(0, Math.tan(t.angularHeight / 2))),
-		tangentX: new N.Vector3(...t.tangentX),
-		tangentY: new N.Vector3(...t.tangentY)
+		centerDirection: new P.Vector3(...t.centerDirection),
+		halfSize: new P.Vector2(Math.max(0, Math.tan(t.angularWidth / 2)), Math.max(0, Math.tan(t.angularHeight / 2))),
+		tangentX: new P.Vector3(...t.tangentX),
+		tangentY: new P.Vector3(...t.tangentY)
 	};
 }
-function Pn(e) {
+function Bn(e) {
 	return e.map((e) => {
-		let t = Nn(e.layer.params.placement);
+		let t = zn(e.layer.params.placement);
 		return {
 			centerDirection: H(t.centerDirection),
 			halfSize: H(t.halfSize),
@@ -1392,16 +1502,16 @@ function Pn(e) {
 		};
 	});
 }
-function Fn(e, t, n) {
+function Vn(e, t, n) {
 	let r = e.find((e) => e.layerId === t);
 	if (!r) return;
-	let i = Nn(n);
+	let i = zn(n);
 	r.centerDirection.value.copy(i.centerDirection), r.tangentX.value.copy(i.tangentX), r.tangentY.value.copy(i.tangentY), r.halfSize.value.copy(i.halfSize);
 }
-function In(e, t) {
+function Hn(e, t) {
 	e.userData.applyImageLayerPlacement = t;
 }
-function Ln(e) {
+function Un(e) {
 	let t = [];
 	function n(e) {
 		e.forEach((e) => {
@@ -1423,7 +1533,7 @@ function Ln(e) {
 	}
 	return n(e), t;
 }
-function Rn(e, t) {
+function Wn(e, t) {
 	let { width: n, height: r } = e.layer.params;
 	return n <= 0 || r <= 0 ? "return vec4<f32>(0.0, 0.0, 0.0, 0.0);" : `
       let imageDirection = normalize(direction);
@@ -1434,8 +1544,8 @@ function Rn(e, t) {
       let imageU = projectedX / max(${t.halfSize}.x * 2.0, 0.000001) + 0.5;
       let imageV = 0.5 - projectedY / max(${t.halfSize}.y * 2.0, 0.000001);
       let imageEdgeDistance = min(min(imageU, 1.0 - imageU), min(imageV, 1.0 - imageV));
-      let imageEdgeWidth = clamp(fwidth(imageEdgeDistance), 0.000001, ${q(jn)});
-      let imageHardInside = step(${q(An)}, imageDenom) *
+      let imageEdgeWidth = clamp(fwidth(imageEdgeDistance), 0.000001, ${q(Ln)});
+      let imageHardInside = step(${q(In)}, imageDenom) *
         step(0.0, ${t.halfSize}.x) *
         step(0.0, ${t.halfSize}.y);
       let imageNearRect = step(-imageEdgeWidth, imageEdgeDistance);
@@ -1445,8 +1555,8 @@ function Rn(e, t) {
       return vec4<f32>(imageU, imageV, imageValid, 0.0);
     `;
 }
-function zn(e) {
-	return W(`
+function Gn(e) {
+	return U(`
     fn skyboxStudioImageSampleInfo${e.index}(
       direction: vec3<f32>,
       imageCenterDirection: vec3<f32>,
@@ -1454,7 +1564,7 @@ function zn(e) {
       imageTangentY: vec3<f32>,
       imageHalfSize: vec2<f32>
     ) -> vec4<f32> {
-      ${Rn(e, {
+      ${Wn(e, {
 		centerDirection: "imageCenterDirection",
 		halfSize: "imageHalfSize",
 		tangentX: "imageTangentX",
@@ -1463,29 +1573,29 @@ function zn(e) {
     }
   `);
 }
-var Bn = W("\n  fn skyboxStudioApplyImageMask(color: vec4<f32>, valid: f32) -> vec4<f32> {\n    return vec4<f32>(color.rgb, color.a * valid);\n  }\n");
-function Vn(e, t) {
-	return e.get(t.id) ?? En;
+var Kn = U("\n  fn skyboxStudioApplyImageMask(color: vec4<f32>, valid: f32) -> vec4<f32> {\n    return vec4<f32>(color.rgb, color.a * valid);\n  }\n");
+function qn(e, t) {
+	return e.get(t.id) ?? Mn;
 }
-function Hn(e, t) {
+function Jn(e, t) {
 	e.forEach((e, n) => {
-		e.textureNode.value = t.get(n) ?? En;
+		e.textureNode.value = t.get(n) ?? Mn;
 	});
 }
-function Un(e, t, n, r) {
+function Yn(e, t, n, r) {
 	let i = /* @__PURE__ */ new Map();
 	return {
 		sampleData: i,
 		sampleNodes: Object.fromEntries(e.map((e) => {
-			let a = r[e.index], o = zn(e)({
+			let a = r[e.index], o = Gn(e)({
 				direction: t,
 				imageCenterDirection: a.centerDirection,
 				imageHalfSize: a.halfSize,
 				imageTangentX: a.tangentX,
 				imageTangentY: a.tangentY
-			}), s = Ee(o.x, o.y), c = we(Vn(n, e.layer), s).setName(`imageTexture${e.index}`);
+			}), s = Oe(o.x, o.y), c = Ee(qn(n, e.layer), s).setName(`imageTexture${e.index}`);
 			c.getUniformHash = () => `skybox-image-texture:${e.layer.id}`;
-			let l = Bn({
+			let l = Kn({
 				color: c,
 				valid: o.z
 			});
@@ -1497,19 +1607,19 @@ function Un(e, t, n, r) {
 		}))
 	};
 }
-var Wn = {
-	collect: Ln,
+var Xn = {
+	collect: Un,
 	createParameterDeclarations: (e) => e.map((e) => `,
       ${e.parameterName}: vec4<f32>`).join(""),
 	createSampleExpression: (e, t, n) => {
 		let r = n.bindingsByLayerId.get(e.id);
-		return r ? `effectColor = ${r.parameterName};` : St();
+		return r ? `effectColor = ${r.parameterName};` : Ot();
 	},
 	createSampleNodes: ({ bindings: e, direction: t, imageTextures: n, uniforms: r }) => {
-		let i = Un(e, t, n, r);
+		let i = Yn(e, t, n, r);
 		return {
 			editorProjectionByLayerId: new Map(Array.from(i.sampleData.entries()).map(([e, t]) => [e, {
-				uv: Ee(t.sampleInfo.x, t.sampleInfo.y),
+				uv: Oe(t.sampleInfo.x, t.sampleInfo.y),
 				valid: t.sampleInfo.z
 			}])),
 			sampleData: i.sampleData,
@@ -1519,7 +1629,7 @@ var Wn = {
 		};
 	},
 	createSampleParameters: (e, t, n) => n?.sampleNodesByParameterName ?? {},
-	createUniforms: Pn,
+	createUniforms: Bn,
 	getTopologyKey: (e) => ({
 		hasPlacement: !!e.params.placement,
 		hasSrc: !!e.params.src,
@@ -1527,30 +1637,66 @@ var Wn = {
 		width: e.params.width
 	}),
 	type: "image",
-	updateUniforms: (e, t) => Fn(e, t.id, t.params.placement)
+	updateUniforms: (e, t) => Vn(e, t.id, t.params.placement)
 };
 w({
 	type: "image",
-	sampleCpu: (e, t) => Mn(e, t),
+	sampleCpu: (e, t) => Rn(e, t),
 	updateLive: (e, t) => e.applyImagePlacement(t.id, t.params.placement),
-	wgsl: Wn,
+	wgsl: Xn,
 	wgslEditorOverlay: !0,
-	getTopologyKey: (e) => Wn.getTopologyKey(e)
+	getTopologyKey: (e) => Xn.getTopologyKey(e),
+	getLightSource: (e) => {
+		let t = e.placement;
+		return t ? { direction: [...t.centerDirection] } : null;
+	}
 });
 //#endregion
-//#region src/layer-addons/builtins/moon.ts
-function Gn(e) {
-	let t = Ye(e);
+//#region src/layer-addons/builtins/moon/disc.ts
+var Zn = .94;
+//#endregion
+//#region src/layer-addons/builtins/moon/light-source.ts
+function Qn(e) {
+	let t = 180 / Math.PI * Math.min(Math.max(e, 0), Math.PI);
+	return 10 ** (-.4 * (.026 * t + 4e-9 * t ** 4));
+}
+function $n(e) {
+	return Math.min(Math.abs(e - .5) * 2 * Math.PI, Math.PI);
+}
+function er(e) {
+	let t = e.resolvedLightDirection;
+	if (!e.lightLayerId || !t) return null;
+	let n = K(e.placement), r = n.centerDirection, i = t[0] * n.tangentX[0] + t[1] * n.tangentX[1] + t[2] * n.tangentX[2], a = t[0] * n.tangentY[0] + t[1] * n.tangentY[1] + t[2] * n.tangentY[2], o = -(t[0] * r[0] + t[1] * r[1] + t[2] * r[2]), s = Math.hypot(i, a, o);
+	return s > 1e-6 ? [
+		i / s,
+		a / s,
+		o / s
+	] : null;
+}
+var tr = Math.tan(ct / 2), nr = 16;
+function rr(e) {
+	let t = K(e.placement), n = Math.tan(Math.min(t.angularWidth, Math.PI * .9) / 2) * Math.tan(Math.min(t.angularHeight, Math.PI * .9) / 2) / (tr * tr), r = er(e), i = Qn(r ? Math.acos(Math.min(Math.max(r[2], -1), 1)) : $n(e.phase)) * n * Math.max(e.exposure, 0);
 	return {
-		centerDirection: new N.Vector3(...t.centerDirection),
-		halfSize: new N.Vector2(Math.max(0, Math.tan(t.angularWidth / 2)), Math.max(0, Math.tan(t.angularHeight / 2))),
-		tangentX: new N.Vector3(...t.tangentX),
-		tangentY: new N.Vector3(...t.tangentY)
+		direction: [...t.centerDirection],
+		intensityScale: Number.isFinite(i) ? Math.min(Math.max(i, 0), 16) : 1,
+		angularRadius: .5 * Zn * Math.min(t.angularWidth, t.angularHeight),
+		rendersOwnDisc: !0
 	};
 }
-function Kn(e) {
+//#endregion
+//#region src/layer-addons/builtins/moon.ts
+function ir(e) {
+	let t = K(e);
+	return {
+		centerDirection: new P.Vector3(...t.centerDirection),
+		halfSize: new P.Vector2(Math.max(0, Math.tan(t.angularWidth / 2)), Math.max(0, Math.tan(t.angularHeight / 2))),
+		tangentX: new P.Vector3(...t.tangentX),
+		tangentY: new P.Vector3(...t.tangentY)
+	};
+}
+function ar(e) {
 	return e.map((e) => {
-		let t = Gn(e.layer.params.placement);
+		let t = ir(e.layer.params.placement);
 		return {
 			centerDirection: H(t.centerDirection),
 			halfSize: H(t.halfSize),
@@ -1560,13 +1706,13 @@ function Kn(e) {
 		};
 	});
 }
-function qn(e, t, n) {
+function or(e, t, n) {
 	let r = e.find((e) => e.layerId === t);
 	if (!r) return;
-	let i = Gn(n);
+	let i = ir(n);
 	r.centerDirection.value.copy(i.centerDirection), r.halfSize.value.copy(i.halfSize), r.tangentX.value.copy(i.tangentX), r.tangentY.value.copy(i.tangentY);
 }
-function Jn(e) {
+function sr(e) {
 	let t = [], n = (e) => {
 		e.forEach((e) => {
 			if (e.enabled) {
@@ -1584,7 +1730,7 @@ function Jn(e) {
 	};
 	return n(e), t;
 }
-var Yn = W(`
+var cr = U(`
   fn skyboxStudioMoonSampleInfo(
     direction: vec3<f32>,
     centerDirection: vec3<f32>,
@@ -1608,10 +1754,10 @@ var Yn = W(`
       smoothstep(-edgeWidth, edgeWidth, edgeDistance);
     return vec4<f32>(u, v, valid, 0.0);
   }
-`), Xn = W("\n  fn skyboxStudioApplyMoonMask(color: vec4<f32>, valid: f32) -> vec4<f32> {\n    return vec4<f32>(color.rgb, color.a * valid);\n  }\n");
-function Zn(e, t) {
+`), lr = U("\n  fn skyboxStudioApplyMoonMask(color: vec4<f32>, valid: f32) -> vec4<f32> {\n    return vec4<f32>(color.rgb, color.a * valid);\n  }\n");
+function ur(e, t) {
 	e?.sampleData.forEach((e, n) => {
-		e.textureNode.value = t.get(n) ?? En;
+		e.textureNode.value = t.get(n) ?? Mn;
 	});
 }
 w({
@@ -1621,23 +1767,23 @@ w({
 		e.applyLayerParams(t), e.scheduleResourceBake(t.id, t.params);
 	},
 	wgsl: {
-		collect: Jn,
+		collect: sr,
 		createParameterDeclarations: (e) => e.map((e) => `,\n      ${e.parameterName}: vec4<f32>`).join(""),
 		createSampleExpression: (e, t, n) => {
 			let r = n.bindingsByLayerId.get(e.id);
-			return r ? `effectColor = ${r.parameterName};` : St();
+			return r ? `effectColor = ${r.parameterName};` : Ot();
 		},
 		createSampleNodes: ({ bindings: e, direction: t, resourceTextures: n, uniforms: r }) => {
 			let i = /* @__PURE__ */ new Map(), a = Object.fromEntries(e.map((e) => {
-				let a = r[e.index], o = Yn({
+				let a = r[e.index], o = cr({
 					centerDirection: a.centerDirection,
 					direction: t,
 					halfSize: a.halfSize,
 					tangentX: a.tangentX,
 					tangentY: a.tangentY
-				}), s = we(n.get(e.layer.id) ?? En, Ee(o.x, o.y)).setName(`moonTexture${e.index}`);
+				}), s = Ee(n.get(e.layer.id) ?? Mn, Oe(o.x, o.y)).setName(`moonTexture${e.index}`);
 				s.getUniformHash = () => `skybox-moon-texture:${e.layer.id}`;
-				let c = Xn({
+				let c = lr({
 					color: s,
 					valid: o.z
 				});
@@ -1649,7 +1795,7 @@ w({
 			}));
 			return {
 				editorProjectionByLayerId: new Map(Array.from(i.entries()).map(([e, t]) => [e, {
-					uv: Ee(t.sampleInfo.x, t.sampleInfo.y),
+					uv: Oe(t.sampleInfo.x, t.sampleInfo.y),
 					valid: t.sampleInfo.z
 				}])),
 				sampleData: i,
@@ -1658,29 +1804,31 @@ w({
 			};
 		},
 		createSampleParameters: (e, t, n) => n?.sampleNodesByParameterName ?? {},
-		createUniforms: Kn,
+		createUniforms: ar,
 		getTopologyKey: () => ({}),
 		type: "moon",
-		updateUniforms: (e, t) => qn(e, t.id, t.params.placement)
+		updateUniforms: (e, t) => or(e, t.id, t.params.placement)
 	},
-	wgslEditorOverlay: !0
+	wgslEditorOverlay: !0,
+	getLightSource: (e) => rr(e),
+	consumesLightSources: !0
 });
 //#endregion
 //#region src/spot-transform.ts
-var Qn = Math.PI / 12;
+var dr = Math.PI / 12;
 function J(e, t, n) {
 	return Math.min(n, Math.max(t, e));
 }
-function $n(e) {
+function fr(e) {
 	return e * 180 / Math.PI;
 }
-function er(e) {
+function pr(e) {
 	return ((e + 180) % 360 + 360) % 360 - 180;
 }
-function tr() {
+function mr() {
 	return {
-		angularRadius: Qn,
-		baseAngularRadius: Qn,
+		angularRadius: dr,
+		baseAngularRadius: dr,
 		brightness: 1,
 		centerDirection: [
 			0,
@@ -1718,13 +1866,13 @@ function tr() {
 		}]
 	};
 }
-function nr(e) {
-	let t = e, n = tr(), r = Math.max(1e-4, typeof t?.baseAngularRadius == "number" ? t.baseAngularRadius : n.baseAngularRadius);
+function hr(e) {
+	let t = e, n = mr(), r = Math.max(1e-4, typeof t?.baseAngularRadius == "number" ? t.baseAngularRadius : n.baseAngularRadius);
 	return {
 		angularRadius: Math.max(1e-4, typeof t?.angularRadius == "number" ? t.angularRadius : r),
 		baseAngularRadius: r,
 		brightness: Math.max(0, typeof t?.brightness == "number" ? t.brightness : n.brightness),
-		centerDirection: K(t?.centerDirection, n.centerDirection),
+		centerDirection: G(t?.centerDirection, n.centerDirection),
 		colorMode: t?.colorMode === "gradient" ? "gradient" : "light",
 		coreRadius: J(typeof t?.coreRadius == "number" ? t.coreRadius : n.coreRadius, .01, .7),
 		coreSoftness: J(typeof t?.coreSoftness == "number" ? t.coreSoftness : n.coreSoftness, .4, 6),
@@ -1751,67 +1899,67 @@ function nr(e) {
 		}))
 	};
 }
-function rr(e) {
-	let t = K(e.centerDirection);
+function gr(e) {
+	let t = G(e.centerDirection);
 	return {
-		x: er($n(Math.atan2(t[0], -t[2]))),
-		y: $n(Math.asin(J(t[1], -1, 1)))
+		x: pr(fr(Math.atan2(t[0], -t[2]))),
+		y: fr(Math.asin(J(t[1], -1, 1)))
 	};
 }
-function ir(e, t) {
+function _r(e, t) {
 	return {
-		...nr(e),
-		centerDirection: Ze({
+		...hr(e),
+		centerDirection: $e({
 			x: t.x,
-			y: J(t.y, -Fe, Fe)
+			y: J(t.y, -Re, Re)
 		})
 	};
 }
-function ar(e) {
-	let t = nr(e);
+function vr(e) {
+	let t = hr(e);
 	return t.angularRadius / t.baseAngularRadius;
 }
-function or(e, t) {
-	let n = nr(e);
+function yr(e, t) {
+	let n = hr(e);
 	return {
 		...n,
 		angularRadius: Math.max(1e-4, n.baseAngularRadius * Math.max(1e-4, t))
 	};
 }
-function sr(e, t) {
-	let n = nr(t), r = K(e), i = K(n.centerDirection), a = r[0] * i[0] + r[1] * i[1] + r[2] * i[2];
+function br(e, t) {
+	let n = hr(t), r = G(e), i = G(n.centerDirection), a = r[0] * i[0] + r[1] * i[1] + r[2] * i[2];
 	return Math.acos(J(a, -1, 1)) <= n.angularRadius;
 }
 //#endregion
 //#region src/skybox/editor-presentation.ts
-var cr = {
+var xr = {
 	hoveredLayerId: null,
 	selectedLayerId: null
 };
-function lr(e, t) {
+function Sr(e, t) {
 	return +(t === e);
 }
-function ur(e, t) {
+function Cr(e, t) {
 	return +(t === e);
 }
-function dr(e, t) {
-	return Math.max(lr(e, t.hoveredLayerId), ur(e, t.selectedLayerId));
+function wr(e, t) {
+	return Math.max(Sr(e, t.hoveredLayerId), Cr(e, t.selectedLayerId));
 }
-function fr(e, t) {
+function Tr(e, t) {
 	return e.map((e) => ({
-		active: H(dr(e.layer.id, t)),
+		active: H(wr(e.layer.id, t)),
 		layerId: e.layer.id
 	}));
 }
-function pr(e, t) {
+function Er(e, t) {
 	e.forEach((e) => {
-		e.active.value = dr(e.layerId, t);
+		e.active.value = wr(e.layerId, t);
 	});
 }
-function mr(e, t) {
+function Dr(e, t) {
 	e.userData.applyEditorLayerState = t;
 }
-var hr = W(`
+var Or = U(`
   fn skyboxStudioApplyImageEditorRectOverlay(
     color: vec4<f32>,
     uv: vec2<f32>,
@@ -1821,22 +1969,22 @@ var hr = W(`
     let activeAmount = clamp(activeValue, 0.0, 1.0);
     let rectCoverage = valid * activeAmount;
     let edgeDistance = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
-    let edgeWidth = clamp(fwidth(edgeDistance), 0.000001, ${q(jn)});
+    let edgeWidth = clamp(fwidth(edgeDistance), 0.000001, ${q(Ln)});
     let bounds = rectCoverage * (
       1.0 - smoothstep(
-        edgeWidth * ${q(On)},
-        edgeWidth * ${q(kn)},
+        edgeWidth * ${q(Pn)},
+        edgeWidth * ${q(Fn)},
         edgeDistance
       )
     );
-    let rectAlpha = rectCoverage * ${q(Dn)};
+    let rectAlpha = rectCoverage * ${q(Nn)};
     let overlayAlpha = max(rectAlpha, bounds);
     return vec4<f32>(
       mix(color.rgb, vec3<f32>(1.0, 0.0, 0.0), overlayAlpha),
       color.a
     );
   }
-`), gr = W(`
+`), kr = U(`
   fn skyboxStudioSpotEditorRectInfo(
     direction: vec3<f32>,
     spotCenterDirection: vec3<f32>,
@@ -1853,8 +2001,8 @@ var hr = W(`
     let spotU = spotLocalX * 0.5 + 0.5;
     let spotV = 0.5 - spotLocalY * 0.5;
     let spotEdgeDistance = min(min(spotU, 1.0 - spotU), min(spotV, 1.0 - spotV));
-    let spotEdgeWidth = clamp(fwidth(spotEdgeDistance), 0.000001, ${q(jn)});
-    let spotValid = step(${q(An)}, spotDenom) *
+    let spotEdgeWidth = clamp(fwidth(spotEdgeDistance), 0.000001, ${q(Ln)});
+    let spotValid = step(${q(In)}, spotDenom) *
       step(-spotEdgeWidth, spotEdgeDistance) *
       smoothstep(-spotEdgeWidth, spotEdgeWidth, spotEdgeDistance);
 
@@ -1863,61 +2011,61 @@ var hr = W(`
 `);
 //#endregion
 //#region src/layer-addons/builtins/spot.ts
-function _r(i, s) {
-	let c = nr(s), u = r(i), f = r(c.centerDirection), p = t(u, f), m = Math.acos(O(p, -1, 1)), y = Math.max(c.angularRadius, 1e-4), b = m / y;
+function Ar(i, s) {
+	let c = hr(s), u = r(i), f = r(c.centerDirection), p = t(u, f), m = Math.acos(k(p, -1, 1)), y = Math.max(c.angularRadius, 1e-4), b = m / y;
 	if (c.colorMode === "gradient") return b > 1 ? [
 		0,
 		0,
 		0,
 		0
 	] : h(o(c.stops), b);
-	let x = l(i, f, y), S = x.d, C = e(c.lightColor), w = c.brightness, ee = O(1 - S / c.coreRadius) ** +c.coreSoftness, E = O(1 - S / c.glowSize) ** 2 * c.glowStrength, D = O(1 - S / c.glareSize) ** 1.15 * c.glareStrength, k = (ee + E + D) * w, A = _(C, k);
-	A = n(A, [
-		Math.max(k - 1, 0),
-		Math.max(k - 1, 0),
-		Math.max(k - 1, 0)
+	let x = l(i, f, y), S = x.d, C = e(c.lightColor), w = c.brightness, T = k(1 - S / c.coreRadius) ** +c.coreSoftness, D = k(1 - S / c.glowSize) ** 2 * c.glowStrength, O = k(1 - S / c.glareSize) ** 1.15 * c.glareStrength, A = (T + D + O) * w, j = _(C, A);
+	j = n(j, [
+		Math.max(A - 1, 0),
+		Math.max(A - 1, 0),
+		Math.max(A - 1, 0)
 	]);
-	let j = Math.max(c.haloInnerWidth, 1e-4), M = Math.max(c.haloOuterWidth, 1e-4), N = S - c.haloRadius, te = Math.exp(-v(N / (N < 0 ? j : M))), P = T(d([
+	let M = Math.max(c.haloInnerWidth, 1e-4), N = Math.max(c.haloOuterWidth, 1e-4), P = S - c.haloRadius, ee = Math.exp(-v(P / (P < 0 ? M : N))), F = E(d([
 		1,
 		1,
 		1
-	], g(O((S - (c.haloRadius - j)) / (j + M))), c.dispersion), C), ne = te * c.haloStrength * w;
-	A = n(A, _(P, ne)), A = n(A, _([
+	], g(k((S - (c.haloRadius - M)) / (M + N))), c.dispersion), C), te = ee * c.haloStrength * w;
+	j = n(j, _(F, te)), j = n(j, _([
 		1,
 		1,
 		1
-	], Math.max(ne - 1.2, 0) * .22));
-	let F = Math.abs(x.y), I = Math.abs(x.x), re = Math.exp(-v((I - c.haloRadius) / Math.max(c.dogSpread, 1e-4))) * Math.exp(-v(F / Math.max(c.dogSpread * .72, 1e-4))), ie = a(c.haloRadius, c.haloRadius + Math.max(c.dogStretch, 1e-4), I) * (1 - a(c.haloRadius + Math.max(c.dogStretch, 1e-4), c.haloRadius + Math.max(c.dogStretch * 2.2, 1e-4), I)) * Math.exp(-v(F / Math.max(c.dogSpread * .9, 1e-4))), ae = T(d([
+	], Math.max(te - 1.2, 0) * .22));
+	let I = Math.abs(x.y), L = Math.abs(x.x), ne = Math.exp(-v((L - c.haloRadius) / Math.max(c.dogSpread, 1e-4))) * Math.exp(-v(I / Math.max(c.dogSpread * .72, 1e-4))), re = a(c.haloRadius, c.haloRadius + Math.max(c.dogStretch, 1e-4), L) * (1 - a(c.haloRadius + Math.max(c.dogStretch, 1e-4), c.haloRadius + Math.max(c.dogStretch * 2.2, 1e-4), L)) * Math.exp(-v(I / Math.max(c.dogSpread * .9, 1e-4))), ie = E(d([
 		1,
 		1,
 		1
-	], g(O((I - (c.haloRadius - c.dogSpread * 1.4)) / Math.max(c.dogSpread * 3.5, 1e-4))), c.dispersion), C), oe = (re + ie * .28) * c.dogStrength * w;
-	A = n(A, _(ae, oe)), A = n(A, _([
+	], g(k((L - (c.haloRadius - c.dogSpread * 1.4)) / Math.max(c.dogSpread * 3.5, 1e-4))), c.dispersion), C), ae = (ne + re * .28) * c.dogStrength * w;
+	j = n(j, _(ie, ae)), j = n(j, _([
 		1,
 		1,
 		1
-	], Math.max(oe - 1.1, 0) * .18));
-	let se = O(Math.max(A[0], A[1], A[2]));
-	return se <= 1e-5 ? [
+	], Math.max(ae - 1.1, 0) * .18));
+	let oe = k(Math.max(j[0], j[1], j[2]));
+	return oe <= 1e-5 ? [
 		0,
 		0,
 		0,
 		0
 	] : [
-		A[0] / se,
-		A[1] / se,
-		A[2] / se,
-		se
+		j[0] / oe,
+		j[1] / oe,
+		j[2] / oe,
+		oe
 	];
 }
-function vr(e) {
+function jr(e) {
 	return +(e === "gradient");
 }
-function yr(e) {
-	let t = nr(e);
+function Mr(e) {
+	let t = hr(e);
 	return {
 		brightness: Math.max(0, t.brightness),
-		centerDirection: new N.Vector3(...t.centerDirection).normalize(),
+		centerDirection: new P.Vector3(...t.centerDirection).normalize(),
 		coreRadius: t.coreRadius,
 		coreSoftness: t.coreSoftness,
 		dispersion: t.dispersion,
@@ -1932,15 +2080,15 @@ function yr(e) {
 		haloOuterWidth: t.haloOuterWidth,
 		haloRadius: t.haloRadius,
 		haloStrength: t.haloStrength,
-		lightColor: _n(t.lightColor),
-		mode: vr(t.colorMode),
+		lightColor: Cn(t.lightColor),
+		mode: jr(t.colorMode),
 		radius: Math.max(1e-4, t.angularRadius),
-		stops: sn(t)
+		stops: pn(t)
 	};
 }
-function br(e) {
+function Nr(e) {
 	return e.map((e) => {
-		let t = yr(e.layer.params);
+		let t = Mr(e.layer.params);
 		return {
 			brightness: H(t.brightness),
 			centerDirection: H(t.centerDirection),
@@ -1970,7 +2118,7 @@ function br(e) {
 					t: 0
 				};
 				return {
-					color: H(cn(r)),
+					color: H(mn(r)),
 					midpoint: H(r.midpoint),
 					t: H(r.t)
 				};
@@ -1978,10 +2126,10 @@ function br(e) {
 		};
 	});
 }
-function xr(e, t) {
+function Pr(e, t) {
 	let n = e.find((e) => e.layerId === t.id);
 	if (!n) return;
-	let r = yr(t.params);
+	let r = Mr(t.params);
 	n.brightness.value = r.brightness, n.centerDirection.value.copy(r.centerDirection), n.coreRadius.value = r.coreRadius, n.coreSoftness.value = r.coreSoftness, n.dispersion.value = r.dispersion, n.dogSpread.value = r.dogSpread, n.dogStrength.value = r.dogStrength, n.dogStretch.value = r.dogStretch, n.glareSize.value = r.glareSize, n.glareStrength.value = r.glareStrength, n.glowSize.value = r.glowSize, n.glowStrength.value = r.glowStrength, n.haloInnerWidth.value = r.haloInnerWidth, n.haloOuterWidth.value = r.haloOuterWidth, n.haloRadius.value = r.haloRadius, n.haloStrength.value = r.haloStrength, n.lightColor.value.copy(r.lightColor), n.mode.value = r.mode, n.radius.value = r.radius, n.stops.forEach((e, t) => {
 		let n = r.stops[t] ?? {
 			color: "#000000",
@@ -1989,10 +2137,10 @@ function xr(e, t) {
 			opacity: 0,
 			t: 0
 		};
-		e.color.value.copy(cn(n)), e.midpoint.value = n.midpoint, e.t.value = n.t;
+		e.color.value.copy(mn(n)), e.midpoint.value = n.midpoint, e.t.value = n.t;
 	});
 }
-function Sr(e) {
+function Fr(e) {
 	let t = [];
 	function n(e) {
 		e.forEach((e) => {
@@ -2015,7 +2163,7 @@ function Sr(e) {
 	}
 	return n(e), t;
 }
-function Cr(e) {
+function Ir(e) {
 	let t = Array.from({ length: Math.max(0, e.stopCount - 1) }, (t, n) => {
 		let r = `${e.parameterPrefix}StopT${n}`, i = `${e.parameterPrefix}StopT${n + 1}`, a = `spotLocalT${n}`, o = `spotSegmentMidpoint${n}`, s = `spotMidpointT${n}`, c = `${e.parameterPrefix}StopMidpoint${n}`, l = `${a} / max(${o} * 2.0, 0.00001)`, u = `select(${`0.5 + (${a} - ${o}) / max((1.0 - ${o}) * 2.0, 0.00001)`}, ${l}, ${a} <= ${o})`;
 		return `${n === 0 ? "if" : "else if"} (spotT <= ${i}) {
@@ -2032,8 +2180,8 @@ function Cr(e) {
       }
     }`;
 }
-function wr(e) {
-	let t = `${e.parameterPrefix}Mode > 0.5`, n = Cr(e);
+function Lr(e) {
+	let t = `${e.parameterPrefix}Mode > 0.5`, n = Ir(e);
 	return `{
     let spotCenter = normalize(${e.parameterPrefix}CenterDirection);
     let spotDot = clamp(dot(normalize(direction), spotCenter), -1.0, 1.0);
@@ -2052,7 +2200,7 @@ function wr(e) {
       let spotGlow = pow(clamp(1.0 - spotD / ${e.parameterPrefix}GlowSize, 0.0, 1.0), 2.0) * ${e.parameterPrefix}GlowStrength;
       let spotGlare = pow(clamp(1.0 - spotD / ${e.parameterPrefix}GlareSize, 0.0, 1.0), 1.15) * ${e.parameterPrefix}GlareStrength;
       let spotMonoLight = (spotCore + spotGlow + spotGlare) * ${e.parameterPrefix}Brightness;
-      ${bt("spotColor", "vec3<f32>", `${e.parameterPrefix}LightColor * spotMonoLight + vec3<f32>(max(spotMonoLight - 1.0, 0.0))`)}
+      ${Et("spotColor", "vec3<f32>", `${e.parameterPrefix}LightColor * spotMonoLight + vec3<f32>(max(spotMonoLight - 1.0, 0.0))`)}
 
       let spotHaloInner = max(${e.parameterPrefix}HaloInnerWidth, 0.0001);
       let spotHaloOuter = max(${e.parameterPrefix}HaloOuterWidth, 0.0001);
@@ -2060,7 +2208,7 @@ function wr(e) {
       let spotHaloWidth = select(spotHaloOuter, spotHaloInner, spotHaloDelta < 0.0);
       let spotHaloEnvelope = exp(-pow(spotHaloDelta / spotHaloWidth, 2.0));
       let spotHaloT = clamp((spotD - (${e.parameterPrefix}HaloRadius - spotHaloInner)) / (spotHaloInner + spotHaloOuter), 0.0, 1.0);
-      ${bt("spotSpectrum", "vec3<f32>", "vec3<f32>(1.0, 0.12, 0.05)")}
+      ${Et("spotSpectrum", "vec3<f32>", "vec3<f32>(1.0, 0.12, 0.05)")}
       spotSpectrum = mix(spotSpectrum, vec3<f32>(1.0, 0.55, 0.10), smoothstep(0.00, 0.28, spotHaloT));
       spotSpectrum = mix(spotSpectrum, vec3<f32>(1.0, 0.93, 0.60), smoothstep(0.22, 0.45, spotHaloT));
       spotSpectrum = mix(spotSpectrum, vec3<f32>(1.0), smoothstep(0.42, 0.60, spotHaloT));
@@ -2080,7 +2228,7 @@ function wr(e) {
         (1.0 - smoothstep(${e.parameterPrefix}HaloRadius + max(${e.parameterPrefix}DogStretch, 0.0001), ${e.parameterPrefix}HaloRadius + max(${e.parameterPrefix}DogStretch * 2.2, 0.0001), spotDogX)) *
         exp(-pow(spotAxisDistance / max(${e.parameterPrefix}DogSpread * 0.9, 0.0001), 2.0));
       let spotDogT = clamp((spotDogX - (${e.parameterPrefix}HaloRadius - ${e.parameterPrefix}DogSpread * 1.4)) / max(${e.parameterPrefix}DogSpread * 3.5, 0.0001), 0.0, 1.0);
-      ${bt("spotDogSpectrum", "vec3<f32>", "vec3<f32>(1.0, 0.12, 0.05)")}
+      ${Et("spotDogSpectrum", "vec3<f32>", "vec3<f32>(1.0, 0.12, 0.05)")}
       spotDogSpectrum = mix(spotDogSpectrum, vec3<f32>(1.0, 0.55, 0.10), smoothstep(0.00, 0.28, spotDogT));
       spotDogSpectrum = mix(spotDogSpectrum, vec3<f32>(1.0, 0.93, 0.60), smoothstep(0.22, 0.45, spotDogT));
       spotDogSpectrum = mix(spotDogSpectrum, vec3<f32>(1.0), smoothstep(0.42, 0.60, spotDogT));
@@ -2097,8 +2245,8 @@ function wr(e) {
     }
   }`;
 }
-var Tr = {
-	collect: Sr,
+var Rr = {
+	collect: Fr,
 	createParameterDeclarations: (e) => e.flatMap((e) => [
 		`,
       ${e.parameterPrefix}CenterDirection: vec3<f32>`,
@@ -2149,16 +2297,16 @@ var Tr = {
 	]).join(""),
 	createSampleExpression: (e, t, n) => {
 		let r = n.bindingsByLayerId.get(e.id);
-		return r ? wr(r) : St();
+		return r ? Lr(r) : Ot();
 	},
 	createSampleNodes: ({ bindings: e, direction: t, uniforms: n }) => ({ editorProjectionByLayerId: new Map(e.map((e) => {
-		let r = n[e.index], i = gr({
+		let r = n[e.index], i = kr({
 			direction: t,
 			spotCenterDirection: r.centerDirection,
 			spotRadius: r.radius
 		});
 		return [e.layer.id, {
-			uv: Ee(i.x, i.y),
+			uv: Oe(i.x, i.y),
 			valid: i.z
 		}];
 	})) }),
@@ -2191,22 +2339,501 @@ var Tr = {
 			]).flat()
 		];
 	})),
-	createUniforms: br,
+	createUniforms: Nr,
 	getTopologyKey: (e) => ({ stopCount: e.params.stops.length }),
 	type: "spot",
-	updateUniforms: xr
+	updateUniforms: Pr
 };
 w({
 	type: "spot",
-	sampleCpu: (e, t) => _r(e, t),
+	sampleCpu: (e, t) => Ar(e, t),
 	updateLive: (e, t) => e.applyLayerParams(t),
-	wgsl: Tr,
+	wgsl: Rr,
 	wgslEditorOverlay: !0,
-	getTopologyKey: (e) => Tr.getTopologyKey(e)
+	getTopologyKey: (e) => Rr.getTopologyKey(e),
+	getLightSource: (e) => ({ direction: [...e.centerDirection] })
+});
+//#endregion
+//#region src/sun-transform.ts
+var zr = Math.PI / 12;
+function Br(e, t, n) {
+	return Math.min(n, Math.max(t, e));
+}
+function Vr(e) {
+	return e * 180 / Math.PI;
+}
+function Hr(e) {
+	return ((e + 180) % 360 + 360) % 360 - 180;
+}
+function Ur() {
+	return {
+		angularRadius: zr,
+		aureoleReach: 15,
+		aureoleStrength: 1.2,
+		baseAngularRadius: zr,
+		centerDirection: [
+			0,
+			0,
+			-1
+		],
+		coronaAxis: 1.1,
+		coronaGain: 20,
+		coronaSeed: 37,
+		coronaStructure: .85,
+		exposure: 0,
+		occluderLayerId: null
+	};
+}
+function Wr(e) {
+	let t = e, n = Ur(), r = Math.max(1e-4, typeof t?.baseAngularRadius == "number" ? t.baseAngularRadius : n.baseAngularRadius);
+	return {
+		angularRadius: Math.max(1e-4, typeof t?.angularRadius == "number" ? t.angularRadius : r),
+		aureoleReach: Br(typeof t?.aureoleReach == "number" ? t.aureoleReach : n.aureoleReach, 1.2, 30),
+		aureoleStrength: Br(typeof t?.aureoleStrength == "number" ? t.aureoleStrength : n.aureoleStrength, 0, 6),
+		baseAngularRadius: r,
+		centerDirection: G(t?.centerDirection, n.centerDirection),
+		coronaAxis: Br(typeof t?.coronaAxis == "number" ? t.coronaAxis : n.coronaAxis, 0, Math.PI),
+		coronaGain: Br(typeof t?.coronaGain == "number" ? t.coronaGain : n.coronaGain, 0, 26),
+		coronaSeed: Br(typeof t?.coronaSeed == "number" ? t.coronaSeed : n.coronaSeed, 0, 100),
+		coronaStructure: Br(typeof t?.coronaStructure == "number" ? t.coronaStructure : n.coronaStructure, 0, 1),
+		exposure: Br(typeof t?.exposure == "number" ? t.exposure : n.exposure, -2, 24),
+		occluderLayerId: typeof t?.occluderLayerId == "string" ? t.occluderLayerId : null,
+		...typeof t?.resolvedOccluderAngularRadius == "number" ? { resolvedOccluderAngularRadius: t.resolvedOccluderAngularRadius } : {},
+		...t?.resolvedOccluderDirection ? { resolvedOccluderDirection: G(t.resolvedOccluderDirection) } : {}
+	};
+}
+function Gr(e) {
+	let t = G(e.centerDirection);
+	return {
+		x: Hr(Vr(Math.atan2(t[0], -t[2]))),
+		y: Vr(Math.asin(Br(t[1], -1, 1)))
+	};
+}
+function Kr(e, t) {
+	return {
+		...Wr(e),
+		centerDirection: $e({
+			x: t.x,
+			y: Br(t.y, -Re, Re)
+		})
+	};
+}
+function qr(e) {
+	let t = Wr(e);
+	return t.angularRadius / t.baseAngularRadius;
+}
+function Jr(e, t) {
+	let n = Wr(e);
+	return {
+		...n,
+		angularRadius: Math.max(1e-4, n.baseAngularRadius * Math.max(1e-4, t))
+	};
+}
+function Yr(e, t) {
+	let n = Wr(t), r = G(e), i = G(n.centerDirection), a = r[0] * i[0] + r[1] * i[1] + r[2] * i[2];
+	return Math.acos(Br(a, -1, 1)) <= n.angularRadius;
+}
+//#endregion
+//#region src/layer-addons/builtins/sun/eclipse.ts
+function Xr(e, t, n) {
+	return Math.min(n, Math.max(t, e));
+}
+var Zr = 16;
+function Qr(e, t) {
+	if (!(Number.isFinite(e) && Number.isFinite(t)) || t <= 0) return 0;
+	let n = Math.max(e, 0);
+	if (n >= 1 + t) return 0;
+	if (t >= 1 && n <= t - 1) return 1;
+	if (t < 1 && n <= 1 - t) return t * t;
+	let r = Math.acos(Xr((n * n + 1 - t * t) / (2 * n), -1, 1)), i = Math.acos(Xr((n * n + t * t - 1) / (2 * n * t), -1, 1)), a = .5 * Math.sqrt(Math.max((1 + t - n) * (n + 1 - t) * (n - 1 + t) * (n + 1 + t), 0));
+	return Xr((r + t * t * i - a) / Math.PI, 0, 1);
+}
+var $r = {
+	active: 0,
+	coverage: 0,
+	occLocalX: 0,
+	occLocalY: 0,
+	occRadiusD: 0
+};
+function ei(e) {
+	let n = Wr(e), i = n.resolvedOccluderDirection, a = n.resolvedOccluderAngularRadius ?? 0;
+	if (!i || !(a > 0)) return $r;
+	let o = r(n.centerDirection), s = r(i), c = t(o, s), u = Math.max(n.angularRadius, 1e-6), d = Math.acos(Xr(c, -1, 1)) / u, f = a / u;
+	if (c <= .05 || d >= 1 + f + 4) return $r;
+	let p = Qr(d, f), m = l(s, o, n.angularRadius), h = Math.tan(a) / n.angularRadius;
+	return {
+		active: 1,
+		coverage: p,
+		occLocalX: m.x,
+		occLocalY: m.y,
+		occRadiusD: h
+	};
+}
+var ti = Math.tan(Math.PI / 24);
+function ni(e) {
+	let t = Wr(e), n = ei(t), i = Math.tan(Math.min(t.angularRadius, Math.PI * .9) / 2), a = i * i / (ti * ti), o = 2 ** t.exposure * a * (1 - n.coverage);
+	return {
+		direction: [...r(t.centerDirection)],
+		intensityScale: Number.isFinite(o) ? Xr(o, 0, 16) : 1,
+		angularRadius: t.angularRadius,
+		rendersOwnDisc: !0
+	};
+}
+//#endregion
+//#region src/layer-addons/builtins/sun.ts
+var ri = Math.PI * 2, ii = [
+	.52,
+	.68,
+	.82
+], ai = 4, oi = 10, si = 6, ci = .008, li = 16, ui = .02;
+function di(e, t) {
+	let n = e * 123.34 % 1, r = t * 456.21 % 1;
+	n = n < 0 ? n + 1 : n, r = r < 0 ? r + 1 : r;
+	let i = n * (n + 45.32) + r * (r + 45.32);
+	n += i, r += i;
+	let a = n * r % 1;
+	return a < 0 ? a + 1 : a;
+}
+function fi(e, t) {
+	let n = Math.floor(e), r = Math.floor(t), i = e - n, a = t - r;
+	i = i * i * (3 - 2 * i), a = a * a * (3 - 2 * a);
+	let o = di(n, r), s = di(n + 1, r), c = di(n, r + 1), l = di(n + 1, r + 1);
+	return o + (s - o) * i + (c - o + (o - s + l - c) * i) * a;
+}
+function pi(e, t, n) {
+	let r = 0, i = 0, a = .5, o = e, s = t;
+	for (let e = 0; e < 5 && !(e >= n); e += 1) r += a * fi(o, s), i += a, o *= 2.03, s *= 2.03, a *= .5;
+	return r / Math.max(i, 1e-5);
+}
+function mi(e, t, n, r, i) {
+	let o = Math.log(t), s = e + (pi(Math.cos(e) * 4 + n + 77, Math.sin(e) * 4 + n * 1.9, 2) - .5) * .14 * (1 - Math.exp(-2 * o)), c = pi(Math.cos(s) * 4 + n, Math.sin(s) * 4 + 1.7 * n, 4), l = (1 - Math.abs(2 * c - 1)) ** 3, u = 2.5 + 8 * pi(Math.cos(e) * 4 + n + 31, Math.sin(e) * 4 + n - 12, 2), d = l * (1 - a(.4 * u, u, t)), f = pi(Math.cos(e) * 26 + 7 + 1.3 * n, Math.sin(e) * 26 + n, 3), p = (1 - Math.abs(2 * f - 1)) ** 4 * (1 - a(1.08, 2.2, t)), m = a(.18, .72, pi(Math.cos(e) * 2 + n + 50, Math.sin(e) * 2 + n * .7, 2)), h = Math.abs(Math.cos(e - r)), g = Math.abs(Math.sin(e - r));
+	p *= .1 + .9 * h * h * h * h, d *= .25 + .75 * g * g;
+	let _ = i, v = 1 + _ * ((.12 + 2.8 * d) * (.2 + .8 * m) - 1), y = 1 + _ * (.3 + 2.4 * p - 1), b = .0532 * t ** -2.5 * v, x = 1.425 * t ** -7 * v * y, S = 2.565 * t ** -17 * (1 + _ * (.8 + .4 * p - 1)), C = (b + x + S) * 1e-6;
+	return [
+		C,
+		.985 * C,
+		.96 * C
+	];
+}
+function hi(e, t, n) {
+	if (t < 1e-9) return e < n ? Math.PI : 0;
+	let r = (e * e + t * t - n * n) / (2 * e * t);
+	return r <= -1 ? Math.PI : r >= 1 ? 0 : Math.acos(r);
+}
+function gi(e, t, n) {
+	let r = 2 * Math.min(e, t), i = k(e + t - n, 0, r), a = k(e + t - (ri - n), 0, r);
+	return Math.min(i + a, r);
+}
+function _i(e, t, n, r, i, a) {
+	let o = hi(e, n, i), s = [
+		0,
+		0,
+		0
+	];
+	for (let n = ai; n >= 1; --n) {
+		let i = (n - .5) / ai, c = (n + .5) / ai, l = Math.sqrt(Math.max(0, 1 - i * i)), u = Math.sqrt(Math.max(0, 1 - c * c)), d = hi(e, t, n / ai * r), f = 2 * d - gi(d, o, a);
+		for (let e = 0; e < 3; e += 1) {
+			let t = 1 - ii[e] * (1 - l), r = n === ai ? 0 : 1 - ii[e] * (1 - u);
+			s[e] += (t - r) * f;
+		}
+	}
+	return s;
+}
+function vi(e, n, i = 0) {
+	let o = Wr(n), s = ei(o), c = r(o.centerDirection), u = Math.max(o.angularRadius, 1e-4), d = +(t(r(e), c) > 0), f = l(e, c, u), p = Math.tan(u) / u, m = o.coronaSeed + i * ui, h = f.d, g = f.x - s.occLocalX, _ = f.y - s.occLocalY, v = Math.hypot(g, _), y = 1 - a(p - ci, p + ci, h), b = s.active * (1 - a(s.occRadiusD - ci, s.occRadiusD + ci, v)), x = k(h / p), S = Math.sqrt(Math.max(0, 1 - x * x)), C = y * (1 - b), w = 0;
+	h > 1e-9 && v > 1e-9 && (w = Math.acos(k((f.x * g + f.y * _) / (h * v), -1, 1)));
+	let T = o.aureoleReach * p, E = Math.max(.25 * ci, 1e-7), D = [];
+	for (let e = 1; e <= ai; e += 1) {
+		let t = e / ai * p;
+		D.push(k(Math.abs(h - t), E, T)), D.push(k(h + t, E, T));
+	}
+	D.push(k(Math.abs(v - s.occRadiusD), E, T)), D.push(k(v + s.occRadiusD, E, T)), D.sort((e, t) => e - t);
+	let O = [
+		0,
+		0,
+		0
+	], A = 0, j = E;
+	for (let e = 0; e <= oi; e += 1) {
+		let t = e < oi ? D[e] : T;
+		if (t > j) {
+			let e = Math.log(t / j);
+			for (let t = 0; t < si; t += 1) {
+				let n = (t + .5) / si, r = j * Math.exp(e * n), i = (1 - a(.25 * T, T, r)) * e / si, o = _i(r, h, v, p, s.occRadiusD, w);
+				O[0] += o[0] * i, O[1] += o[1] * i, O[2] += o[2] * i, A += i;
+			}
+			j = t;
+		}
+	}
+	let M = Math.max(A, 1e-6) * ri, N = [
+		0,
+		0,
+		0
+	];
+	h > 1e-9 && (N = mi(Math.atan2(f.y, f.x), Math.max(h / p, 1), m, o.coronaAxis, o.coronaStructure));
+	let P = 2 ** o.exposure, ee = 2 ** (o.exposure + o.coronaGain) * (1 - b), F = [
+		0,
+		0,
+		0
+	];
+	for (let e = 0; e < 3; e += 1) {
+		let t = ((1 - ii[e] * (1 - S)) * C + o.aureoleStrength * O[e] / M) * P + N[e] * ee;
+		F[e] = t * (1 + t / li) / (1 + t) * d;
+	}
+	let te = k(Math.max(F[0], F[1], F[2])), I = k(Math.max(te, C * d));
+	return I <= 1e-5 ? [
+		0,
+		0,
+		0,
+		0
+	] : [
+		F[0] / I,
+		F[1] / I,
+		F[2] / I,
+		I
+	];
+}
+var yi = U("\n  fn skyboxStudioSunCorona(\n    phi: f32,\n    x: f32,\n    seed: f32,\n    axis: f32,\n    structure: f32\n  ) -> vec3<f32> {\n    let lx = log(x);\n    let unit = vec2<f32>(cos(phi), sin(phi));\n\n    let driftN = skyboxStudioSunFbm(unit * 4.0 + vec2<f32>(seed + 77.0, seed * 1.9), 2);\n    let lean = (driftN - 0.5) * 0.14 * (1.0 - exp(-2.0 * lx));\n\n    let leaned = vec2<f32>(cos(phi + lean), sin(phi + lean));\n    let nS = skyboxStudioSunFbm(leaned * 4.0 + vec2<f32>(seed, 1.7 * seed), 4);\n    let ridgeS = pow(1.0 - abs(2.0 * nS - 1.0), 3.0);\n    let reach = 2.5 + 8.0 * skyboxStudioSunFbm(unit * 4.0 + vec2<f32>(seed + 31.0, seed - 12.0), 2);\n    var streamer = ridgeS * (1.0 - smoothstep(0.4 * reach, reach, x));\n\n    let nP = skyboxStudioSunFbm(unit * 26.0 + vec2<f32>(7.0 + 1.3 * seed, seed), 3);\n    var plume = pow(1.0 - abs(2.0 * nP - 1.0), 4.0) * (1.0 - smoothstep(1.08, 2.2, x));\n\n    let holes = smoothstep(0.18, 0.72,\n      skyboxStudioSunFbm(unit * 2.0 + vec2<f32>(seed + 50.0, seed * 0.7), 2));\n\n    let ca = abs(cos(phi - axis));\n    let sa = abs(sin(phi - axis));\n    plume = plume * mix(0.10, 1.0, ca * ca * ca * ca);\n    streamer = streamer * mix(0.25, 1.0, sa * sa);\n\n    let S = mix(1.0, (0.12 + 2.8 * streamer) * mix(0.20, 1.0, holes), structure);\n    let P = mix(1.0, 0.30 + 2.4 * plume, structure);\n\n    let f = 0.0532 * pow(x, -2.5) * S;\n    let k1 = 1.425 * pow(x, -7.0) * S * P;\n    let k2 = 2.565 * pow(x, -17.0) * mix(1.0, 0.80 + 0.4 * plume, structure);\n    return vec3<f32>(1.0, 0.985, 0.96) * (f + k1 + k2) * 0.000001;\n  }\n", [U("\n  fn skyboxStudioSunFbm(p: vec2<f32>, octaves: i32) -> f32 {\n    var s = 0.0;\n    var n = 0.0;\n    var a = 0.5;\n    var q = p;\n    for (var i: i32 = 0; i < 5; i++) {\n      if (i >= octaves) { break; }\n      s = s + a * skyboxStudioSunVnoise(q);\n      n = n + a;\n      q = q * 2.03;\n      a = a * 0.5;\n    }\n    return s / max(n, 0.00001);\n  }\n", [U("\n  fn skyboxStudioSunVnoise(p: vec2<f32>) -> f32 {\n    let i = floor(p);\n    var f = fract(p);\n    f = f * f * (3.0 - 2.0 * f);\n    let a = skyboxStudioSunHash21(i);\n    let b = skyboxStudioSunHash21(i + vec2<f32>(1.0, 0.0));\n    let c = skyboxStudioSunHash21(i + vec2<f32>(0.0, 1.0));\n    let d = skyboxStudioSunHash21(i + vec2<f32>(1.0, 1.0));\n    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);\n  }\n", [U("\n  fn skyboxStudioSunHash21(p: vec2<f32>) -> f32 {\n    var q = fract(p * vec2<f32>(123.34, 456.21));\n    q = q + dot(q, q + 45.32);\n    return fract(q.x * q.y);\n  }\n")])])]), bi = U("\n  fn skyboxStudioSunLitMeasure(\n    r: f32,\n    ds: f32,\n    dm: f32,\n    sunR: f32,\n    moonR: f32,\n    delta: f32\n  ) -> vec3<f32> {\n    let LIMB = vec3<f32>(0.52, 0.68, 0.82);\n    let moonArc = skyboxStudioSunArcHalf(r, dm, moonR);\n    var lit = vec3<f32>(0.0);\n    for (var k: i32 = 4; k >= 1; k--) {\n      let tA = (f32(k) - 0.5) / 4.0;\n      let tB = (f32(k) + 0.5) / 4.0;\n      let iA = vec3<f32>(1.0) - LIMB * (1.0 - sqrt(max(0.0, 1.0 - tA * tA)));\n      var iB = vec3<f32>(0.0);\n      if (k != 4) {\n        iB = vec3<f32>(1.0) - LIMB * (1.0 - sqrt(max(0.0, 1.0 - tB * tB)));\n      }\n      let sunArc = skyboxStudioSunArcHalf(r, ds, (f32(k) / 4.0) * sunR);\n      lit = lit + (iA - iB) * (2.0 * sunArc - skyboxStudioSunArcOverlap(sunArc, moonArc, delta));\n    }\n    return lit;\n  }\n", [U("\n  fn skyboxStudioSunArcHalf(r: f32, d: f32, bigR: f32) -> f32 {\n    if (d < 0.000000001) {\n      return select(0.0, 3.14159265359, r < bigR);\n    }\n    let c = (r * r + d * d - bigR * bigR) / (2.0 * r * d);\n    if (c <= -1.0) { return 3.14159265359; }\n    if (c >= 1.0) { return 0.0; }\n    return acos(c);\n  }\n"), U("\n  fn skyboxStudioSunArcOverlap(a: f32, b: f32, delta: f32) -> f32 {\n    let mn = 2.0 * min(a, b);\n    let o1 = clamp(a + b - delta, 0.0, mn);\n    let o2 = clamp(a + b - (6.28318530718 - delta), 0.0, mn);\n    return min(o1 + o2, mn);\n  }\n")]), xi = U(`
+  fn skyboxStudioSunSample(
+    direction: vec3<f32>,
+    centerDirection: vec3<f32>,
+    radius: f32,
+    sunRD: f32,
+    aureoleStrength: f32,
+    reachD: f32,
+    exposure: f32,
+    coronaGain: f32,
+    coronaStructure: f32,
+    seed: f32,
+    axis: f32,
+    eclipseActive: f32,
+    occLocalX: f32,
+    occLocalY: f32,
+    occRadiusD: f32
+  ) -> vec4<f32> {
+    let sunCenter = normalize(centerDirection);
+    let tangentX = normalize(cross(vec3<f32>(0.0, 1.0, 0.0), sunCenter));
+    let tangentY = normalize(cross(sunCenter, tangentX));
+    let facing = select(0.0, 1.0, dot(normalize(direction), sunCenter) > 0.0);
+    let denom = max(dot(normalize(direction), sunCenter), 0.000001);
+    let p = vec2<f32>(
+      dot(normalize(direction), tangentX) / denom / max(radius, 0.0001),
+      dot(normalize(direction), tangentY) / denom / max(radius, 0.0001)
+    );
+
+    let occPos = vec2<f32>(occLocalX, occLocalY);
+    let ds = length(p);
+    let dm = length(p - occPos);
+    let e = ${ci};
+
+    let sunMask = 1.0 - smoothstep(sunRD - e, sunRD + e, ds);
+    let moonMask = eclipseActive * (1.0 - smoothstep(occRadiusD - e, occRadiusD + e, dm));
+    let t = clamp(ds / sunRD, 0.0, 1.0);
+    let mu = sqrt(max(0.0, 1.0 - t * t));
+    let LIMB = vec3<f32>(0.52, 0.68, 0.82);
+    let diskFactor = sunMask * (1.0 - moonMask);
+    let disk = (vec3<f32>(1.0) - LIMB * (1.0 - mu)) * diskFactor;
+
+    var delta = 0.0;
+    if (ds > 0.000000001 && dm > 0.000000001) {
+      delta = acos(clamp(dot(-p / ds, (occPos - p) / dm), -1.0, 1.0));
+    }
+
+    let rMax = reachD;
+    let rMin = max(0.25 * e, 0.0000001);
+
+    var bp: array<f32, 10>;
+    for (var k: i32 = 1; k <= 4; k++) {
+      let shellRadius = (f32(k) / 4.0) * sunRD;
+      bp[2 * (k - 1)] = clamp(abs(ds - shellRadius), rMin, rMax);
+      bp[2 * (k - 1) + 1] = clamp(ds + shellRadius, rMin, rMax);
+    }
+    bp[8] = clamp(abs(dm - occRadiusD), rMin, rMax);
+    bp[9] = clamp(dm + occRadiusD, rMin, rMax);
+
+    for (var i: i32 = 1; i < 10; i++) {
+      let key = bp[i];
+      var j: i32 = i - 1;
+      loop {
+        if (j < 0) { break; }
+        if (bp[j] <= key) { break; }
+        bp[j + 1] = bp[j];
+        j = j - 1;
+      }
+      bp[j + 1] = key;
+    }
+
+    var aureole = vec3<f32>(0.0);
+    var total = 0.0;
+    var prev = rMin;
+    for (var i: i32 = 0; i <= 10; i++) {
+      var next = rMax;
+      if (i < 10) { next = bp[i]; }
+      if (next > prev) {
+        let logWidth = log(next / prev);
+        for (var s: i32 = 0; s < 6; s++) {
+          let f = (f32(s) + 0.5) / 6.0;
+          let r = prev * exp(logWidth * f);
+          let w = 1.0 - smoothstep(0.25 * rMax, rMax, r);
+          let dw = w * logWidth / 6.0;
+          aureole = aureole + skyboxStudioSunLitMeasure(r, ds, dm, sunRD, occRadiusD, delta) * dw;
+          total = total + dw;
+        }
+        prev = next;
+      }
+    }
+    aureole = aureole / (max(total, 0.000001) * 6.28318530718);
+
+    var corona = vec3<f32>(0.0);
+    if (ds > 0.000000001) {
+      corona = skyboxStudioSunCorona(atan2(p.y, p.x), max(ds / sunRD, 1.0), seed, axis, coronaStructure);
+    }
+
+    var c = (disk + aureoleStrength * aureole) * exp2(exposure)
+          + corona * exp2(exposure + coronaGain) * (1.0 - moonMask);
+    c = c * (1.0 + c / ${li}.0) / (1.0 + c) * facing;
+
+    let chromaticAlpha = clamp(max(max(c.r, c.g), c.b), 0.0, 1.0);
+    let alpha = clamp(max(chromaticAlpha, diskFactor * facing), 0.0, 1.0);
+    return vec4<f32>(c / max(alpha, 0.00001), alpha);
+  }
+`, [bi, yi]);
+function Si(e) {
+	let t = Wr(e), n = ei(t), r = Math.max(t.angularRadius, 1e-4), i = Math.tan(r) / r;
+	return {
+		aureoleStrength: t.aureoleStrength,
+		centerDirection: new P.Vector3(...t.centerDirection).normalize(),
+		coronaAxis: t.coronaAxis,
+		coronaGain: t.coronaGain,
+		coronaSeed: t.coronaSeed,
+		coronaStructure: t.coronaStructure,
+		eclipseActive: n.active,
+		exposure: t.exposure,
+		occLocalX: n.occLocalX,
+		occLocalY: n.occLocalY,
+		occRadiusD: n.occRadiusD,
+		radius: r,
+		reachD: t.aureoleReach * i,
+		sunRadiusD: i
+	};
+}
+function Ci(e) {
+	return e.map((e) => {
+		let t = Si(e.layer.params);
+		return {
+			aureoleStrength: H(t.aureoleStrength),
+			centerDirection: H(t.centerDirection),
+			coronaAxis: H(t.coronaAxis),
+			coronaGain: H(t.coronaGain),
+			coronaStructure: H(t.coronaStructure),
+			eclipseActive: H(t.eclipseActive),
+			exposure: H(t.exposure),
+			layerId: e.layer.id,
+			occLocalX: H(t.occLocalX),
+			occLocalY: H(t.occLocalY),
+			occRadiusD: H(t.occRadiusD),
+			radius: H(t.radius),
+			reachD: H(t.reachD),
+			seed: H(t.coronaSeed),
+			seedBase: t.coronaSeed,
+			sunRadiusD: H(t.sunRadiusD)
+		};
+	});
+}
+function wi(e, t) {
+	let n = e.find((e) => e.layerId === t.id);
+	if (!n) return;
+	let r = Si(t.params);
+	n.aureoleStrength.value = r.aureoleStrength, n.centerDirection.value.copy(r.centerDirection), n.coronaAxis.value = r.coronaAxis, n.coronaGain.value = r.coronaGain, n.coronaStructure.value = r.coronaStructure, n.eclipseActive.value = r.eclipseActive, n.exposure.value = r.exposure, n.occLocalX.value = r.occLocalX, n.occLocalY.value = r.occLocalY, n.occRadiusD.value = r.occRadiusD, n.radius.value = r.radius, n.reachD.value = r.reachD, n.seedBase = r.coronaSeed, n.seed.value = r.coronaSeed, n.sunRadiusD.value = r.sunRadiusD;
+}
+function Ti(e, t) {
+	e.forEach((e) => {
+		e.seed.value = e.seedBase + t * ui;
+	});
+}
+function Ei(e) {
+	let t = [];
+	function n(e) {
+		e.forEach((e) => {
+			if (e.enabled) {
+				if (e.type === "group") {
+					n(e.children);
+					return;
+				}
+				if (e.type === "sun") {
+					let n = t.length;
+					t.push({
+						index: n,
+						layer: e,
+						parameterName: `sunLayer${n}`
+					});
+				}
+			}
+		});
+	}
+	return n(e), t;
+}
+w({
+	type: "sun",
+	sampleCpu: (e, t) => vi(e, t),
+	updateLive: (e, t) => e.applyLayerParams(t),
+	wgsl: {
+		collect: Ei,
+		createParameterDeclarations: (e) => e.map((e) => `,\n      ${e.parameterName}: vec4<f32>`).join(""),
+		createSampleExpression: (e, t, n) => {
+			let r = n.bindingsByLayerId.get(e.id);
+			return r ? `effectColor = ${r.parameterName};` : Ot();
+		},
+		createSampleNodes: ({ bindings: e, direction: t, uniforms: n }) => {
+			let r = Object.fromEntries(e.map((e) => {
+				let r = n[e.index], i = xi({
+					direction: t,
+					centerDirection: r.centerDirection,
+					radius: r.radius,
+					sunRD: r.sunRadiusD,
+					aureoleStrength: r.aureoleStrength,
+					reachD: r.reachD,
+					exposure: r.exposure,
+					coronaGain: r.coronaGain,
+					coronaStructure: r.coronaStructure,
+					seed: r.seed,
+					axis: r.coronaAxis,
+					eclipseActive: r.eclipseActive,
+					occLocalX: r.occLocalX,
+					occLocalY: r.occLocalY,
+					occRadiusD: r.occRadiusD
+				});
+				return [e.parameterName, i];
+			}));
+			return {
+				editorProjectionByLayerId: new Map(e.map((e) => {
+					let r = n[e.index], i = kr({
+						direction: t,
+						spotCenterDirection: r.centerDirection,
+						spotRadius: r.radius
+					});
+					return [e.layer.id, {
+						uv: Oe(i.x, i.y),
+						valid: i.z
+					}];
+				})),
+				sampleNodesByParameterName: r
+			};
+		},
+		createSampleParameters: (e, t, n) => n?.sampleNodesByParameterName ?? {},
+		createUniforms: Ci,
+		getTopologyKey: () => ({}),
+		type: "sun",
+		updateTime: Ti,
+		updateUniforms: wi
+	},
+	wgslEditorOverlay: !0,
+	getTopologyKey: () => ({}),
+	getLightSource: (e) => ni(e),
+	consumesLightSources: !0
 });
 //#endregion
 //#region src/layer-addons/builtins/starfield.ts
-function Er(e) {
+function Di(e) {
 	let t = [];
 	function n(e) {
 		e.forEach((e) => {
@@ -2228,43 +2855,43 @@ function Er(e) {
 	}
 	return n(e), t;
 }
-function Dr(e) {
+function Oi(e) {
 	e.userData.starfieldRenderTarget || e.dispose();
 }
-function Or(e, t) {
-	return e.get(t.id) ?? En;
+function ki(e, t) {
+	return e.get(t.id) ?? Mn;
 }
-function kr(e, t) {
+function Ai(e, t) {
 	e.forEach((e, n) => {
-		e.textureNode.value = t.get(n) ?? En;
+		e.textureNode.value = t.get(n) ?? Mn;
 	});
 }
-function Ar(e, t) {
+function ji(e, t) {
 	e.forEach((e, n) => {
-		e.screenTextureNode.value = t.get(n) ?? En;
+		e.screenTextureNode.value = t.get(n) ?? Mn;
 	});
 }
-var jr = W("\n  fn skyboxStudioDirectionToSourceStarfieldUv(direction: vec3<f32>) -> vec2<f32> {\n    let normalizedDirection = normalize(direction);\n    let theta = atan2(normalizedDirection.x, normalizedDirection.z);\n    let u = fract(theta / 6.283185307179586 + 0.5);\n    let v = acos(clamp(normalizedDirection.y, -1.0, 1.0)) / 3.141592653589793;\n\n    return vec2<f32>(u, v);\n  }\n"), Mr = W("\n  fn skyboxStudioCombineStarfieldSample(\n    backdrop: vec4<f32>,\n    screenStars: vec4<f32>\n  ) -> vec4<f32> {\n    return vec4<f32>(backdrop.rgb + screenStars.rgb, max(backdrop.a, screenStars.a));\n  }\n");
+var Mi = U("\n  fn skyboxStudioDirectionToSourceStarfieldUv(direction: vec3<f32>) -> vec2<f32> {\n    let normalizedDirection = normalize(direction);\n    let theta = atan2(normalizedDirection.x, normalizedDirection.z);\n    let u = fract(theta / 6.283185307179586 + 0.5);\n    let v = acos(clamp(normalizedDirection.y, -1.0, 1.0)) / 3.141592653589793;\n\n    return vec2<f32>(u, v);\n  }\n"), Ni = U("\n  fn skyboxStudioCombineStarfieldSample(\n    backdrop: vec4<f32>,\n    screenStars: vec4<f32>\n  ) -> vec4<f32> {\n    return vec4<f32>(backdrop.rgb + screenStars.rgb, max(backdrop.a, screenStars.a));\n  }\n");
 w({
 	type: "starfield",
 	updateLive: (e, t) => {
 		e.applyLayerParams(t), e.scheduleResourceBake(t.id, t.params);
 	},
 	wgsl: {
-		collect: Er,
+		collect: Di,
 		createParameterDeclarations: (e) => e.map((e) => `,
       ${e.parameterName}: vec4<f32>`).join(""),
 		createSampleExpression: (e, t, n) => {
 			let r = n.bindingsByLayerId.get(e.id);
-			return r ? `effectColor = ${r.parameterName};` : St();
+			return r ? `effectColor = ${r.parameterName};` : Ot();
 		},
 		createSampleNodes: ({ bindings: e, direction: t, imageTextures: n, resourceTextures: r }) => {
 			let i = n, a = /* @__PURE__ */ new Map(), o = Object.fromEntries(e.map((e) => {
-				let n = jr({ direction: t }), o = we(Or(i, e.layer), n).setName(`starfieldTexture${e.index}`);
+				let n = Mi({ direction: t }), o = Ee(ki(i, e.layer), n).setName(`starfieldTexture${e.index}`);
 				o.getUniformHash = () => `skybox-starfield-texture:${e.layer.id}`;
-				let s = we(r.get(e.layer.id) ?? En, ve).setName(`starfieldScreenTexture${e.index}`);
+				let s = Ee(r.get(e.layer.id) ?? Mn, be).setName(`starfieldScreenTexture${e.index}`);
 				s.getUniformHash = () => `skybox-starfield-screen-texture:${e.layer.id}`;
-				let c = Mr({
+				let c = Ni({
 					backdrop: o,
 					screenStars: s
 				});
@@ -2291,8 +2918,8 @@ w({
 });
 //#endregion
 //#region src/evaluator.ts
-function Nr(e, t, n = {}) {
-	let r = j(t.type);
+function Pi(e, t, n = {}) {
+	let r = M(t.type);
 	return r?.sampleCpu ? r.sampleCpu(e, t.params, {
 		layerId: t.id,
 		sampleHeight: n.sampleHeight,
@@ -2304,9 +2931,9 @@ function Nr(e, t, n = {}) {
 		0
 	];
 }
-function Pr(e, t, n = {}) {
+function Fi(e, t, n = {}) {
 	return t.filter((e) => e.enabled).reverse().reduce((t, r) => {
-		let i = r.type === "group" ? [...Pr(e, r.children, n), 1] : Nr(e, r, n), a = O(i[3] * (r.opacity / 100));
+		let i = r.type === "group" ? [...Fi(e, r.children, n), 1] : Pi(e, r, n), a = k(i[3] * (r.opacity / 100));
 		return b(t, [
 			i[0],
 			i[1],
@@ -2318,22 +2945,22 @@ function Pr(e, t, n = {}) {
 		0
 	]);
 }
-function Fr(e, t) {
+function Ii(e, t) {
 	for (let n of e) if (n.type === "group") {
 		if (n.id === t) return n;
-		let e = Fr(n.children, t);
+		let e = Ii(n.children, t);
 		if (e) return e;
 	}
 	return null;
 }
-function Ir(e, t, n = {}) {
-	let r = mt(e), i = n.targetGroupId ? Fr(r.nodes, n.targetGroupId) : null;
-	return Pr(t, n.targetGroupId ? i ? [i] : [] : r.nodes, n);
+function Li(e, t, n = {}) {
+	let r = bt(e), i = n.targetGroupId ? Ii(r.nodes, n.targetGroupId) : null;
+	return Fi(t, n.targetGroupId ? i ? [i] : [] : r.nodes, n);
 }
 //#endregion
 //#region src/baking/bake.ts
-var Lr = 1024, Rr = "0.1.1", zr = /* @__PURE__ */ new Map(), Br = /* @__PURE__ */ new Map();
-function Vr(e = {}) {
+var Ri = 1024, zi = "0.1.1", Bi = /* @__PURE__ */ new Map(), Vi = /* @__PURE__ */ new Map();
+function Hi(e = {}) {
 	let t = Math.max(.1, e.dpr ?? 1), n = Math.max(1, Math.floor((e.width ?? 1024) * t)), r = Math.max(1, Math.floor((e.height ?? n / 2) * t));
 	return {
 		cache: e.cache ?? !0,
@@ -2343,41 +2970,41 @@ function Vr(e = {}) {
 		width: n
 	};
 }
-function Hr(e, t) {
+function Ui(e, t) {
 	return y(JSON.stringify({
 		manifest: e,
 		options: t,
-		runtimeVersion: Rr
+		runtimeVersion: zi
 	}));
 }
-function Ur() {
-	zr.clear(), Br.clear();
+function Wi() {
+	Bi.clear(), Vi.clear();
 }
-function Wr(e, t = []) {
+function Gi(e, t = []) {
 	return e.forEach((e) => {
 		if (e.enabled) {
 			if (e.type === "group") {
-				Wr(e.children, t);
+				Gi(e.children, t);
 				return;
 			}
 			e.type === "starfield" && t.push(e);
 		}
 	}), t;
 }
-function Gr(e, t) {
+function Ki(e, t) {
 	for (let n of e) {
 		if (n.type !== "group") continue;
 		if (n.id === t) return n;
-		let e = Gr(n.children, t);
+		let e = Ki(n.children, t);
 		if (e) return e;
 	}
 	return null;
 }
-function Kr(e) {
-	return e.some((e) => e.enabled && (e.type === "moon" || e.type === "group" && Kr(e.children)));
+function qi(e) {
+	return e.some((e) => e.enabled && (e.type === "moon" || e.type === "group" && qi(e.children)));
 }
-function qr(e, t, n, r, i) {
-	let a = Wr(r ? Gr(e.nodes, r)?.children ?? [] : e.nodes);
+function Ji(e, t, n, r, i) {
+	let a = Gi(r ? Ki(e.nodes, r)?.children ?? [] : e.nodes);
 	if (a.length === 0) return;
 	let o = /* @__PURE__ */ new Map();
 	return a.forEach((e) => {
@@ -2386,26 +3013,26 @@ function qr(e, t, n, r, i) {
 			o.set(e.id, r);
 			return;
 		}
-		let a = E(e.params, t, n), s = Br.get(a), c = s ?? S(e.params, t, n);
-		s || Br.set(a, c), o.set(e.id, c);
+		let a = D(e.params, t, n), s = Vi.get(a), c = s ?? S(e.params, t, n);
+		s || Vi.set(a, c), o.set(e.id, c);
 	}), o;
 }
-function Jr(e, t = {}) {
-	let n = mt(e), r = Vr(t);
-	if (Kr(r.targetGroupId ? Gr(n.nodes, r.targetGroupId)?.children ?? [] : n.nodes)) throw Error("Moon layers require WebGPU compute and are not supported by the CPU baker.");
-	let i = r.cache ? Hr(n, r) : null;
+function Yi(e, t = {}) {
+	let n = bt(e), r = Hi(t);
+	if (qi(r.targetGroupId ? Ki(n.nodes, r.targetGroupId)?.children ?? [] : n.nodes)) throw Error("Moon layers require WebGPU compute and are not supported by the CPU baker.");
+	let i = r.cache ? Ui(n, r) : null;
 	if (i) {
-		let e = zr.get(i);
+		let e = Bi.get(i);
 		if (e) return {
 			...e,
 			data: new Uint8ClampedArray(e.data)
 		};
 	}
-	let { height: a, targetGroupId: o, width: s } = r, c = qr(n, s, a, o, t.starfieldBakes), l = new Uint8ClampedArray(s * a * 4);
+	let { height: a, targetGroupId: o, width: s } = r, c = Ji(n, s, a, o, t.starfieldBakes), l = new Uint8ClampedArray(s * a * 4);
 	for (let e = 0; e < a; e += 1) {
 		let t = (e + .5) / a;
 		for (let r = 0; r < s; r += 1) {
-			let [i, d, f] = m(Ir(n, u((r + .5) / s, t), {
+			let [i, d, f] = m(Li(n, u((r + .5) / s, t), {
 				sampleHeight: a,
 				starfieldBakes: c,
 				targetGroupId: o
@@ -2418,17 +3045,17 @@ function Jr(e, t = {}) {
 		height: a,
 		width: s
 	};
-	return i && zr.set(i, {
+	return i && Bi.set(i, {
 		...d,
 		data: new Uint8ClampedArray(l)
 	}), d;
 }
 //#endregion
 //#region src/skybox/composition.ts
-function Yr(e) {
+function Xi(e) {
 	return e.filter((e) => e.enabled).reverse();
 }
-function Xr(e) {
+function Zi(e) {
 	switch (e) {
 		case "darken": return 1;
 		case "multiply": return 2;
@@ -2444,43 +3071,43 @@ function Xr(e) {
 		default: return 0;
 	}
 }
-function Zr(e) {
+function Qi(e) {
 	return {
-		blendMode: Xr(e.blendMode),
-		opacity: O(e.opacity / 100)
+		blendMode: Zi(e.blendMode),
+		opacity: k(e.opacity / 100)
 	};
 }
-function Qr(e) {
-	return `select(1.055 * pow(${e}, ${yt(1 / 2.4)}) - ${yt(.055)}, ${e} * 12.92, ${e} <= ${yt(.0031308)})`;
+function $i(e) {
+	return `select(1.055 * pow(${e}, ${Tt(1 / 2.4)}) - ${Tt(.055)}, ${e} * 12.92, ${e} <= ${Tt(.0031308)})`;
 }
-function $r(e) {
-	return `select(pow((${e} + ${yt(.055)}) / ${yt(1.055)}, ${yt(2.4)}), ${e} / 12.92, ${e} <= ${yt(.04045)})`;
+function ea(e) {
+	return `select(pow((${e} + ${Tt(.055)}) / ${Tt(1.055)}, ${Tt(2.4)}), ${e} / 12.92, ${e} <= ${Tt(.04045)})`;
 }
-function ei(e) {
-	let t = yt(1), n = yt(.5), r = yt(0), i = "blendSource", a = "blendBackdrop";
+function ta(e) {
+	let t = Tt(1), n = Tt(.5), r = Tt(0), i = "blendSource", a = "blendBackdrop";
 	switch (e) {
 		case "darken": return `min(${a}, ${i})`;
 		case "multiply": return `${a} * ${i}`;
-		case "color-burn": return xt(`${a} == ${t}`, t, xt(`${i} == ${r}`, r, `${t} - min(${t}, (${t} - ${a}) / ${i})`));
+		case "color-burn": return Dt(`${a} == ${t}`, t, Dt(`${i} == ${r}`, r, `${t} - min(${t}, (${t} - ${a}) / ${i})`));
 		case "lighten": return `max(${a}, ${i})`;
 		case "screen": return `${a} + ${i} - ${a} * ${i}`;
-		case "color-dodge": return xt(`${a} == ${r}`, r, xt(`${i} == ${t}`, t, `min(${t}, ${a} / (${t} - ${i}))`));
-		case "overlay": return xt(`${a} <= ${n}`, `2.0 * ${a} * ${i}`, `${t} - 2.0 * (${t} - ${a}) * (${t} - ${i})`);
-		case "soft-light": return xt(`${i} <= ${n}`, `${a} - (${t} - 2.0 * ${i}) * ${a} * (${t} - ${a})`, `${a} + (2.0 * ${i} - ${t}) * (softLightD - ${a})`);
-		case "hard-light": return xt(`${i} <= ${n}`, `2.0 * ${a} * ${i}`, `${a} + (2.0 * ${i} - ${t}) - ${a} * (2.0 * ${i} - ${t})`);
+		case "color-dodge": return Dt(`${a} == ${r}`, r, Dt(`${i} == ${t}`, t, `min(${t}, ${a} / (${t} - ${i}))`));
+		case "overlay": return Dt(`${a} <= ${n}`, `2.0 * ${a} * ${i}`, `${t} - 2.0 * (${t} - ${a}) * (${t} - ${i})`);
+		case "soft-light": return Dt(`${i} <= ${n}`, `${a} - (${t} - 2.0 * ${i}) * ${a} * (${t} - ${a})`, `${a} + (2.0 * ${i} - ${t}) * (softLightD - ${a})`);
+		case "hard-light": return Dt(`${i} <= ${n}`, `2.0 * ${a} * ${i}`, `${a} + (2.0 * ${i} - ${t}) - ${a} * (2.0 * ${i} - ${t})`);
 		case "difference": return `abs(${a} - ${i})`;
 		case "exclusion": return `${a} + ${i} - 2.0 * ${a} * ${i}`;
 		default: return i;
 	}
 }
-function ti() {
-	return `let softLightD = ${xt("blendBackdrop <= vec3<f32>(0.25)", "((16.0 * blendBackdrop - vec3<f32>(12.0)) * blendBackdrop + vec3<f32>(4.0)) * blendBackdrop", "sqrt(blendBackdrop)")};`;
+function na() {
+	return `let softLightD = ${Dt("blendBackdrop <= vec3<f32>(0.25)", "((16.0 * blendBackdrop - vec3<f32>(12.0)) * blendBackdrop + vec3<f32>(4.0)) * blendBackdrop", "sqrt(blendBackdrop)")};`;
 }
-function ni(e, t) {
-	let n = Xr(t);
+function ra(e, t) {
+	let n = Zi(t);
 	return `${e} >= ${q(n - .5)} && ${e} < ${q(n + .5)}`;
 }
-function ri(e) {
+function ia(e) {
 	let t = [
 		"darken",
 		"multiply",
@@ -2493,38 +3120,38 @@ function ri(e) {
 		"hard-light",
 		"difference",
 		"exclusion"
-	].map((t, n) => `${n === 0 ? "if" : "else if"} (${ni(e, t)}) {
-            blendedSrgb = ${ei(t)};
+	].map((t, n) => `${n === 0 ? "if" : "else if"} (${ra(e, t)}) {
+            blendedSrgb = ${ta(t)};
           }`).join("\n");
 	return `let blendSourceLinear = clamp(effectColor.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
-        ${bt("blendedColor", "vec3<f32>", "blendSourceLinear")}
+        ${Et("blendedColor", "vec3<f32>", "blendSourceLinear")}
         if (${e} >= ${q(.5)}) {
           let blendBackdropLinear = clamp(composedColor, vec3<f32>(0.0), vec3<f32>(1.0));
-          let blendBackdrop = ${Qr("blendBackdropLinear")};
-          let blendSource = ${Qr("blendSourceLinear")};
-          ${ti()}
-          ${bt("blendedSrgb", "vec3<f32>", "blendSource")}
+          let blendBackdrop = ${$i("blendBackdropLinear")};
+          let blendSource = ${$i("blendSourceLinear")};
+          ${na()}
+          ${Et("blendedSrgb", "vec3<f32>", "blendSource")}
           ${t}
           let blendedSrgbClamped = clamp(blendedSrgb, vec3<f32>(0.0), vec3<f32>(1.0));
-          blendedColor = ${$r("blendedSrgbClamped")};
+          blendedColor = ${ea("blendedSrgbClamped")};
         }`;
 }
-function ii(e, t, n, r = 0) {
-	return Yr(e).map((e, i) => {
-		let a = e.type === "group" ? `effectColor = vec4<f32>(groupColor${r}_${i}, 1.0);` : oi(e, n), o = `groupColor${r}_${i}`, s = t.get(e.id), c = s ? `${s.parameterPrefix}Opacity` : q(e.opacity / 100), l = s ? `${s.parameterPrefix}BlendMode` : q(Xr(e.blendMode));
+function aa(e, t, n, r = 0) {
+	return Xi(e).map((e, i) => {
+		let a = e.type === "group" ? `effectColor = vec4<f32>(groupColor${r}_${i}, 1.0);` : sa(e, n), o = `groupColor${r}_${i}`, s = t.get(e.id), c = s ? `${s.parameterPrefix}Opacity` : q(e.opacity / 100), l = s ? `${s.parameterPrefix}BlendMode` : q(Zi(e.blendMode));
 		return `{
-        ${e.type === "group" ? `${bt(o, "vec3<f32>", "vec3<f32>(0.0)")}
+        ${e.type === "group" ? `${Et(o, "vec3<f32>", "vec3<f32>(0.0)")}
         {
-          ${bt("previousComposedColor", "vec3<f32>", "composedColor")}
+          ${Et("previousComposedColor", "vec3<f32>", "composedColor")}
           composedColor = vec3<f32>(0.0);
-          ${ii(e.children, t, n, r + 1)}
+          ${aa(e.children, t, n, r + 1)}
           ${o} = composedColor;
           composedColor = previousComposedColor;
         }` : ""}
-        ${bt("effectColor", "vec4<f32>", "vec4<f32>(0.0)")}
+        ${Et("effectColor", "vec4<f32>", "vec4<f32>(0.0)")}
         ${a}
         let sourceAlpha = clamp(effectColor.a * ${c}, 0.0, 1.0);
-        ${ri(l)}
+        ${ia(l)}
         composedColor = clamp(
           blendedColor * sourceAlpha + composedColor * (1.0 - sourceAlpha),
           vec3<f32>(0.0),
@@ -2533,18 +3160,18 @@ function ii(e, t, n, r = 0) {
       }`;
 	}).join("\n");
 }
-function ai(e) {
+function oa(e) {
 	return new Map(e.map((e) => [e.layer.id, e]));
 }
-function oi(e, t) {
+function sa(e, t) {
 	let n = t.adapters.get(e.type);
-	return n ? n.adapter.createSampleExpression(e, "wgsl", { bindingsByLayerId: n.bindingsByLayerId }) : St();
+	return n ? n.adapter.createSampleExpression(e, "wgsl", { bindingsByLayerId: n.bindingsByLayerId }) : Ot();
 }
 //#endregion
 //#region src/skybox/materials.ts
-function si(e) {
+function ca(e) {
 	return e.map((e) => {
-		let t = Zr(e.node);
+		let t = Qi(e.node);
 		return {
 			blendMode: H(t.blendMode),
 			nodeId: e.node.id,
@@ -2552,40 +3179,40 @@ function si(e) {
 		};
 	});
 }
-function ci(e, t) {
+function la(e, t) {
 	for (let n of e) if (n.enabled) {
 		if (n.id === t) return n;
 		if (n.type === "group") {
-			let e = ci(n.children, t);
+			let e = la(n.children, t);
 			if (e) return e;
 		}
 	}
 	return null;
 }
-function li(e, t) {
+function ua(e, t) {
 	e.forEach((e) => {
-		let n = ci(t.nodes, e.nodeId);
+		let n = la(t.nodes, e.nodeId);
 		if (!n) return;
-		let r = Zr(n);
+		let r = Qi(n);
 		e.opacity.value = r.opacity, e.blendMode.value = r.blendMode;
 	});
 }
-function ui(e, t) {
+function da(e, t) {
 	let n = e.find((e) => e.nodeId === t.id);
 	if (!n) return;
-	let r = Zr(t);
+	let r = Qi(t);
 	n.opacity.value = r.opacity, n.blendMode.value = r.blendMode;
 }
-function di(e, t) {
+function fa(e, t) {
 	e.userData.applyCompositionParams = t;
 }
-function fi(e, t) {
+function pa(e, t) {
 	e.userData.applyLayerComposition = t;
 }
-function pi(e) {
+function ma(e) {
 	let t = [];
 	function n(e) {
-		Yr(e).forEach((e) => {
+		Xi(e).forEach((e) => {
 			let r = t.length;
 			t.push({
 				index: r,
@@ -2596,15 +3223,15 @@ function pi(e) {
 	}
 	return n(e), t;
 }
-function mi(e) {
+function ha(e) {
 	return new Map(e.map((e) => [e.node.id, e]));
 }
-function hi() {
-	return D().map((e) => e.wgsl).filter((e) => !!e);
+function ga() {
+	return O().map((e) => e.wgsl).filter((e) => !!e);
 }
-function gi(e, t, n, r, i, a, o, s) {
+function _a(e, t, n, r, i, a, o, s) {
 	let c = /* @__PURE__ */ new Map(), l = /* @__PURE__ */ new Map(), u = {}, d = {};
-	return hi().forEach((a) => {
+	return ga().forEach((a) => {
 		let f = a.collect(e.nodes), p = a.createUniforms(f), m = a.createSampleNodes?.({
 			bindings: f,
 			direction: t,
@@ -2614,7 +3241,7 @@ function gi(e, t, n, r, i, a, o, s) {
 		}), h = {
 			adapter: a,
 			bindings: f,
-			bindingsByLayerId: ai(f),
+			bindingsByLayerId: oa(f),
 			samples: m,
 			uniforms: p
 		};
@@ -2628,27 +3255,27 @@ function gi(e, t, n, r, i, a, o, s) {
 		textureSlotsByLayerId: d
 	};
 }
-function _i(e, t) {
+function va(e, t) {
 	return e.adapters.get(t);
 }
-function vi(e, t) {
+function ya(e, t) {
 	e.forEach((e) => {
 		if (e.enabled) {
 			if (e.type === "group") {
-				vi(e.children, t);
+				ya(e.children, t);
 				return;
 			}
 			t(e);
 		}
 	});
 }
-function yi(e, t) {
+function ba(e, t) {
 	let n = e.adapters.get(t.type);
 	n && n.adapter.updateUniforms(n.uniforms, t);
 }
-function bi(e, t, n) {
-	let r = mi(n), i = ii(e.nodes, r, t);
-	return W(`
+function xa(e, t, n) {
+	let r = ha(n), i = aa(e.nodes, r, t);
+	return U(`
     fn skyboxStudioSample(
       direction: vec3<f32>${Array.from(t.adapters.values()).map((e) => e.adapter.createParameterDeclarations(e.bindings)).join("")}${n.flatMap((e) => [`,
       ${e.parameterPrefix}Opacity: f32`, `,
@@ -2660,10 +3287,10 @@ function bi(e, t, n) {
     }
   `);
 }
-function xi(e, t, n, r, i, a, o, s) {
-	let c = pi(e.nodes), l = si(c), u = gi(e, t, n, r, i, a, o, s), d = _i(u, "image"), f = d?.uniforms ?? [], p = d?.samples, m = _i(u, "starfield")?.samples;
+function Sa(e, t, n, r, i, a, o, s) {
+	let c = ma(e.nodes), l = ca(c), u = _a(e, t, n, r, i, a, o, s), d = va(u, "image"), f = d?.uniforms ?? [], p = d?.samples, m = va(u, "starfield")?.samples;
 	return {
-		colorNode: bi(e, u, c)({
+		colorNode: xa(e, u, c)({
 			direction: t,
 			...u.sampleParameters,
 			...Object.fromEntries(c.flatMap((e) => {
@@ -2678,82 +3305,82 @@ function xi(e, t, n, r, i, a, o, s) {
 		starfieldSamples: m
 	};
 }
-function Si() {
-	let e = ve.mul(2).sub(1), t = re.mul(De(e.x, e.y.negate(), 1, 1)), n = t.xyz.div(t.w), r = ie.mul(De(n, 0)).xyz;
-	return me(r);
+function Ca() {
+	let e = be.mul(2).sub(1), t = re.mul(Ae(e.x, e.y.negate(), 1, 1)), n = t.xyz.div(t.w), r = ie.mul(Ae(n, 0)).xyz;
+	return ge(r);
 }
-function Ci(e, t, n, r, i, a, o, s, c) {
-	let l = new ke(), u = P(() => {
-		let e = pe;
+function wa(e, t, n, r, i, a, o, s, c) {
+	let l = new Me(), u = F(() => {
+		let e = he;
 		return e.z.assign(e.w), e;
 	})();
-	l.side = N.BackSide, l.depthTest = !1, l.depthWrite = !1, l.vertexNode = u;
-	let { colorNode: d, compositionUniforms: f, imageSamples: p, imageUniforms: m, layerRuntime: h, starfieldSamples: g } = xi(e, Si(), n, r, i, a, o, s), _ = c ? D().flatMap((e) => {
+	l.side = P.BackSide, l.depthTest = !1, l.depthWrite = !1, l.vertexNode = u;
+	let { colorNode: d, compositionUniforms: f, imageSamples: p, imageUniforms: m, layerRuntime: h, starfieldSamples: g } = Sa(e, Ca(), n, r, i, a, o, s), _ = c ? O().flatMap((e) => {
 		let n = h.adapters.get(e.type);
 		if (!e.wgslEditorOverlay || !n) return [];
 		let r = n.bindings;
 		return [{
 			bindings: r,
-			editorUniforms: fr(r, t)
+			editorUniforms: Tr(r, t)
 		}];
 	}) : [], v = d;
 	return _.forEach(({ bindings: e, editorUniforms: t }) => {
 		e.forEach((e, n) => {
 			let r = h.editorProjectionByLayerId.get(e.layer.id);
-			r && (v = hr({
+			r && (v = Or({
 				color: v,
 				activeValue: t[n].active,
 				uv: r.uv,
 				valid: r.valid
 			}));
 		});
-	}), l.colorNode = v, _.length > 0 && mr(l, (e) => {
-		_.forEach(({ editorUniforms: t }) => pr(t, e));
-	}), l.userData.webGpuLayerRuntime = h, l.userData.applyLayerParams = (e) => yi(h, e), di(l, (e) => li(f, e)), fi(l, (e) => ui(f, e)), In(l, (e, t) => Fn(m, e, t)), l.userData.applyImageTextures = (e) => Hn(p?.sampleData ?? /* @__PURE__ */ new Map(), e), l.userData.applyStarfieldTextures = (e) => kr(g?.sampleData ?? /* @__PURE__ */ new Map(), e), l.userData.applyStarfieldScreenTextures = (e) => Ar(g?.sampleData ?? /* @__PURE__ */ new Map(), e), l.userData.applyCloudFieldTextures = (e) => {
-		Yt(h.adapters.get("clouds")?.samples, e);
+	}), l.colorNode = v, _.length > 0 && Dr(l, (e) => {
+		_.forEach(({ editorUniforms: t }) => Er(t, e));
+	}), l.userData.webGpuLayerRuntime = h, l.userData.applyLayerParams = (e) => ba(h, e), fa(l, (e) => ua(f, e)), pa(l, (e) => da(f, e)), Hn(l, (e, t) => Vn(m, e, t)), l.userData.applyImageTextures = (e) => Jn(p?.sampleData ?? /* @__PURE__ */ new Map(), e), l.userData.applyStarfieldTextures = (e) => Ai(g?.sampleData ?? /* @__PURE__ */ new Map(), e), l.userData.applyStarfieldScreenTextures = (e) => ji(g?.sampleData ?? /* @__PURE__ */ new Map(), e), l.userData.applyCloudFieldTextures = (e) => {
+		tn(h.adapters.get("clouds")?.samples, e);
 	}, l.userData.applyMoonTextures = (e) => {
-		Zn(h.adapters.get("moon")?.samples, e);
+		ur(h.adapters.get("moon")?.samples, e);
 	}, l.userData.applyTime = (e) => {
 		h.adapters.forEach((t) => {
 			t.adapter.updateTime?.(t.uniforms, e);
 		});
 	}, l.userData.debugImageTextureSlots = h.textureSlotsByLayerId, l.userData.debugStarfieldScreenTextureSlots = Object.fromEntries(Array.from(g?.sampleData.entries() ?? []).map(([e, t]) => [e, t.screenTextureNode])), l.userData.debugStarfieldSampleNodes = Object.fromEntries(Array.from(g?.sampleData.entries() ?? []).map(([e, t]) => [e, t.sampleNode])), l;
 }
-var wi = W("\n  fn skyboxStudioDirectionToEquirectUv(direction: vec3<f32>) -> vec2<f32> {\n    let normalizedDirection = normalize(direction);\n    let longitude = atan2(normalizedDirection.x, -normalizedDirection.z);\n    let latitude = asin(clamp(normalizedDirection.y, -1.0, 1.0));\n\n    return vec2<f32>(longitude / 6.283185307179586 + 0.5, latitude / 3.141592653589793 + 0.5);\n  }\n"), Ti = W("\n  fn skyboxStudioEquirectUvToDirection(uv: vec2<f32>) -> vec3<f32> {\n    let lambda = (uv.x - 0.5) * 6.283185307179586;\n    let phi = (uv.y - 0.5) * 3.141592653589793;\n    let cosPhi = cos(phi);\n\n    return normalize(vec3<f32>(cosPhi * sin(lambda), sin(phi), -cosPhi * cos(lambda)));\n  }\n");
-function Ei(e, t, n, r, i, a = {}) {
-	let o = new ke();
-	o.side = N.DoubleSide, o.depthTest = !1, o.depthWrite = !1;
-	let s = he.xy.mul(.5).add(.5), { colorNode: c } = xi(e, me(Ti({ uv: a.flipY ? Ee(s.x, s.y.oneMinus()) : s })), t, n, /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), r, i);
+var Ta = U("\n  fn skyboxStudioDirectionToEquirectUv(direction: vec3<f32>) -> vec2<f32> {\n    let normalizedDirection = normalize(direction);\n    let longitude = atan2(normalizedDirection.x, -normalizedDirection.z);\n    let latitude = asin(clamp(normalizedDirection.y, -1.0, 1.0));\n\n    return vec2<f32>(longitude / 6.283185307179586 + 0.5, latitude / 3.141592653589793 + 0.5);\n  }\n"), Ea = U("\n  fn skyboxStudioEquirectUvToDirection(uv: vec2<f32>) -> vec3<f32> {\n    let lambda = (uv.x - 0.5) * 6.283185307179586;\n    let phi = (uv.y - 0.5) * 3.141592653589793;\n    let cosPhi = cos(phi);\n\n    return normalize(vec3<f32>(cosPhi * sin(lambda), sin(phi), -cosPhi * cos(lambda)));\n  }\n");
+function Da(e, t, n, r, i, a = {}) {
+	let o = new Me();
+	o.side = P.DoubleSide, o.depthTest = !1, o.depthWrite = !1;
+	let s = _e.xy.mul(.5).add(.5), { colorNode: c } = Sa(e, ge(Ea({ uv: a.flipY ? Oe(s.x, s.y.oneMinus()) : s })), t, n, /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), r, i);
 	return o.colorNode = c, o;
 }
-function Di(e) {
-	let t = new ke(), n = P(() => {
-		let e = pe;
+function Oa(e) {
+	let t = new Me(), n = F(() => {
+		let e = he;
 		return e.z.assign(e.w), e;
-	})(), r = Si();
-	return t.side = N.BackSide, t.depthTest = !1, t.depthWrite = !1, t.vertexNode = n, t.colorNode = we(e, wi({ direction: r })), t;
+	})(), r = Ca();
+	return t.side = P.BackSide, t.depthTest = !1, t.depthWrite = !1, t.vertexNode = n, t.colorNode = Ee(e, Ta({ direction: r })), t;
 }
-function Oi(e, t) {
+function ka(e, t) {
 	if (typeof document < "u") {
 		let n = document.createElement("canvas");
 		return n.width = e, n.height = t, n;
 	}
 	return new OffscreenCanvas(e, t);
 }
-function ki(e, t = {}) {
-	let n = Jr(e, t), r = Oi(n.width, n.height), i = r.getContext("2d");
+function Aa(e, t = {}) {
+	let n = Yi(e, t), r = ka(n.width, n.height), i = r.getContext("2d");
 	if (!i || !("putImageData" in i)) throw Error("Skybox runtime: unable to create a 2D canvas context for baking.");
 	i.putImageData(new ImageData(n.data, n.width, n.height), 0, 0);
-	let a = new N.CanvasTexture(r);
-	return a.mapping = N.EquirectangularReflectionMapping, a.wrapS = N.RepeatWrapping, a.wrapT = N.ClampToEdgeWrapping, a.colorSpace = N.SRGBColorSpace, a.flipY = !1, a.needsUpdate = !0, a;
+	let a = new P.CanvasTexture(r);
+	return a.mapping = P.EquirectangularReflectionMapping, a.wrapS = P.RepeatWrapping, a.wrapT = P.ClampToEdgeWrapping, a.colorSpace = P.SRGBColorSpace, a.flipY = !1, a.needsUpdate = !0, a;
 }
-function Ai(e) {
-	return Di(e);
+function ja(e) {
+	return Oa(e);
 }
-function ji(e) {
+function Ma(e) {
 	return e === "baked-texture" ? "baked-texture" : "live-webgpu";
 }
-function Mi(e, t, n) {
+function Na(e, t, n) {
 	let r = (e) => e.type === "group" ? {
 		children: e.children.map(r),
 		enabled: e.enabled,
@@ -2762,135 +3389,135 @@ function Mi(e, t, n) {
 	} : {
 		enabled: e.enabled,
 		id: e.id,
-		topology: j(e.type)?.getTopologyKey?.(e) ?? null,
+		topology: M(e.type)?.getTopologyKey?.(e) ?? null,
 		type: e.type
 	};
 	return JSON.stringify({
 		editorPresentationEnabled: n,
-		geometry: e.geometry?.type ?? dt.type,
+		geometry: e.geometry?.type ?? pt.type,
 		nodes: e.nodes.map(r),
 		renderMode: t
 	});
 }
-function Ni(e, t) {
+function Pa(e, t) {
 	for (let n of e) {
 		if (n.id === t) return n;
 		if (n.type === "group") {
-			let e = Ni(n.children, t);
+			let e = Pa(n.children, t);
 			if (e) return e;
 		}
 	}
 	return null;
 }
 //#endregion
-//#region src/layer-addons/builtins/moon/disc.ts
-var Pi = .94, Fi = {
+//#region src/layer-addons/builtins/moon/photometry.ts
+var Fa = {
 	b: .23,
 	c: .37,
 	oppositionAmplitude: 1.7,
 	oppositionWidth: .08,
 	singleScatteringAlbedo: .42
-}, Ii = {
+}, Ia = {
 	b: .26,
 	c: .08,
 	oppositionAmplitude: 2,
 	oppositionWidth: .05,
 	singleScatteringAlbedo: .24
-}, Li = {
+}, La = {
 	b: .24,
 	c: .32,
 	oppositionAmplitude: 1.7,
 	oppositionWidth: .07,
 	singleScatteringAlbedo: .38
-}, Ri = 23.4 * Math.PI / 180, zi = .266 * Math.PI / 180, Bi = .434 * (6371 / 384400) ** 2, Y = 1e-10;
-function Vi(e, t, n) {
+}, Ra = 23.4 * Math.PI / 180, za = .266 * Math.PI / 180, Ba = .434 * (6371 / 384400) ** 2, Y = 1e-10;
+function Va(e, t, n) {
 	return Math.min(n, Math.max(t, e));
 }
-function Hi(e, t) {
+function Ha(e, t) {
 	return (1 + 2 * e) / (1 + 2 * e * t);
 }
-function Ui({ cosPhase: e, material: t, mu: n, mu0: r }) {
-	if (r = Vi(r, 0, 1), n = Vi(n, 0, 1), r <= Y || n <= Y) return 0;
-	let i = Math.acos(Vi(e, -1, 1)), a = Math.cos(i), o = Math.tan(i / 2), s = t.oppositionAmplitude / (1 + o / t.oppositionWidth), c = t.b * t.b, l = 1 - c, u = l / Math.max((1 - 2 * t.b * a + c) ** 1.5, Y), d = l / Math.max((1 + 2 * t.b * a + c) ** 1.5, Y), f = .5 * (1 + t.c) * u + .5 * (1 - t.c) * d, p = Ri, m = Math.cos(p), h = Math.sin(p), g = m / Math.max(h, Y), _ = g * g, v = h / Math.max(m, Y), y = Math.sqrt(1 + Math.PI * v * v), b = 1 / y, x = Math.sqrt(Math.max(1 - r * r, 0)), S = r / Math.max(x, Y), C = Math.exp(-_ * S * S / Math.PI), w = Math.exp(-2 * g * S / Math.PI), ee = b * (r + x * v * C / Math.max(2 - w, Y)), T = Math.sqrt(Math.max(1 - n * n, 0)), E = n / Math.max(T, Y), D = Math.exp(-_ * E * E / Math.PI), O = Math.exp(-2 * g * E / Math.PI), k = b * (n + T * v * D / Math.max(2 - O, Y)), A = x * T, j = A <= Y ? 1 : Vi((a - n * r) / A, -1, 1), M = Math.acos(j), N = M / 2, te = N >= Math.PI / 2 ? 0 : Math.exp(-2 * Math.tan(N)), P = Math.sin(N) ** 2, ne = M / Math.PI, F, I, re;
+function Ua({ cosPhase: e, material: t, mu: n, mu0: r }) {
+	if (r = Va(r, 0, 1), n = Va(n, 0, 1), r <= Y || n <= Y) return 0;
+	let i = Math.acos(Va(e, -1, 1)), a = Math.cos(i), o = Math.tan(i / 2), s = t.oppositionAmplitude / (1 + o / t.oppositionWidth), c = t.b * t.b, l = 1 - c, u = l / Math.max((1 - 2 * t.b * a + c) ** 1.5, Y), d = l / Math.max((1 + 2 * t.b * a + c) ** 1.5, Y), f = .5 * (1 + t.c) * u + .5 * (1 - t.c) * d, p = Ra, m = Math.cos(p), h = Math.sin(p), g = m / Math.max(h, Y), _ = g * g, v = h / Math.max(m, Y), y = Math.sqrt(1 + Math.PI * v * v), b = 1 / y, x = Math.sqrt(Math.max(1 - r * r, 0)), S = r / Math.max(x, Y), C = Math.exp(-_ * S * S / Math.PI), w = Math.exp(-2 * g * S / Math.PI), T = b * (r + x * v * C / Math.max(2 - w, Y)), E = Math.sqrt(Math.max(1 - n * n, 0)), D = n / Math.max(E, Y), O = Math.exp(-_ * D * D / Math.PI), k = Math.exp(-2 * g * D / Math.PI), A = b * (n + E * v * O / Math.max(2 - k, Y)), j = x * E, M = j <= Y ? 1 : Va((a - n * r) / j, -1, 1), N = Math.acos(M), P = N / 2, ee = P >= Math.PI / 2 ? 0 : Math.exp(-2 * Math.tan(P)), F = Math.sin(P) ** 2, te = N / Math.PI, I, L, ne;
 	if (r >= n) {
-		re = b * r / Math.max(ee, Y);
-		let e = Math.max(2 - O - ne * w, Y), t = P * C;
-		F = b * (r + x * v * (j * D + t) / e), I = b * (n + T * v * (D - t) / e);
+		ne = b * r / Math.max(T, Y);
+		let e = Math.max(2 - k - te * w, Y), t = F * C;
+		I = b * (r + x * v * (M * O + t) / e), L = b * (n + E * v * (O - t) / e);
 	} else {
-		re = b * n / Math.max(k, Y);
-		let e = Math.max(2 - w - ne * O, Y), t = P * D;
-		F = b * (r + x * v * (C - t) / e), I = b * (n + T * v * (j * C + t) / e);
+		ne = b * n / Math.max(A, Y);
+		let e = Math.max(2 - w - te * k, Y), t = F * O;
+		I = b * (r + x * v * (C - t) / e), L = b * (n + E * v * (M * C + t) / e);
 	}
-	F = Math.max(F, Y), I = Math.max(I, Y);
-	let ie = Math.sqrt(Math.max(1 - t.singleScatteringAlbedo, 0)), ae = Hi(F, ie) * Hi(I, ie), oe = (1 + s) * f - 1 + ae, se = t.singleScatteringAlbedo / 4 * F / (F + I) * oe, L = I * r / Math.max(k * ee * y * (1 - te + te * re), Y);
-	return Math.max(se * L, 0);
+	I = Math.max(I, Y), L = Math.max(L, Y);
+	let re = Math.sqrt(Math.max(1 - t.singleScatteringAlbedo, 0)), ie = Ha(I, re) * Ha(L, re), ae = (1 + s) * f - 1 + ie, oe = t.singleScatteringAlbedo / 4 * I / (I + L) * ae, se = L * r / Math.max(A * T * y * (1 - ee + ee * ne), Y);
+	return Math.max(oe * se, 0);
 }
-var Wi = Ui({
+var Wa = Ua({
 	cosPhase: 1,
-	material: Li,
+	material: La,
 	mu: 1,
 	mu0: 1
-}), { Fn: Gi, float: X, vec3: Ki, vec4: qi, Loop: Ji, floor: Yi, fract: Xi, sin: Zi, exp: Qi, dot: $i, length: ea, min: ta, max: na, mix: ra, smoothstep: ia, clamp: aa, pow: oa, mx_fractal_noise_float: sa, mx_noise_float: ca } = te, la = /* @__PURE__ */ Gi(([e]) => Xi(Zi(qi($i(e, Ki(127.1, 311.7, 74.7)), $i(e, Ki(269.5, 183.3, 246.1)), $i(e, Ki(113.5, 271.9, 124.6)), $i(e, Ki(419.2, 371.9, 168.2)))).mul(43758.5453123))), ua = /* @__PURE__ */ Gi(([e, t, n, r]) => {
-	let i = e.mul(t).add(r), a = Yi(i), o = X(0).toVar(), s = X(0).toVar(), c = X(0).toVar(), l = X(0).toVar();
-	return Ji(27, ({ i: e }) => {
-		let t = X(e), r = Ki(t.mod(3).sub(1), t.div(3).floor().mod(3).sub(1), t.div(9).floor().sub(1)), u = a.add(r), d = la(u), f = u.add(d.xyz), p = ea(i.sub(f)), m = oa(d.w, X(2.2)).mul(.62).add(.14), h = Xi(d.x.mul(7.13).add(d.z.mul(3.71))), g = p.div(m), _ = aa(g, 0, 1), v = _.mul(_).oneMinus().negate(), y = g.sub(1), b = Qi(y.mul(y).mul(-26)).mul(ia(0, .45, g)), x = ia(2.6, 1.05, g).mul(ia(.95, 1.2, g)), S = n.mul(ra(X(.5), X(1), h));
-		o.assign(ta(o, v.mul(S))), s.addAssign(b.mul(S).mul(.45)), c.addAssign(x.mul(S).mul(.1));
-		let C = oa(ca(i.sub(f).div(na(p, 1e-4)).mul(9).add(u)).mul(.5).add(.5), X(4)).mul(ia(7, 1.1, g));
-		l.addAssign(b.add(C.mul(.8)).mul(ia(.55, .95, h)));
-	}), qi(o.add(s).add(c), s, l, X(0));
+}), { Fn: Ga, float: X, vec3: Ka, vec4: qa, Loop: Ja, floor: Ya, fract: Xa, sin: Za, exp: Qa, dot: $a, length: eo, min: to, max: no, mix: ro, smoothstep: io, clamp: ao, pow: oo, mx_fractal_noise_float: so, mx_noise_float: co } = ee, lo = /* @__PURE__ */ Ga(([e]) => Xa(Za(qa($a(e, Ka(127.1, 311.7, 74.7)), $a(e, Ka(269.5, 183.3, 246.1)), $a(e, Ka(113.5, 271.9, 124.6)), $a(e, Ka(419.2, 371.9, 168.2)))).mul(43758.5453123))), uo = /* @__PURE__ */ Ga(([e, t, n, r]) => {
+	let i = e.mul(t).add(r), a = Ya(i), o = X(0).toVar(), s = X(0).toVar(), c = X(0).toVar(), l = X(0).toVar();
+	return Ja(27, ({ i: e }) => {
+		let t = X(e), r = Ka(t.mod(3).sub(1), t.div(3).floor().mod(3).sub(1), t.div(9).floor().sub(1)), u = a.add(r), d = lo(u), f = u.add(d.xyz), p = eo(i.sub(f)), m = oo(d.w, X(2.2)).mul(.62).add(.14), h = Xa(d.x.mul(7.13).add(d.z.mul(3.71))), g = p.div(m), _ = ao(g, 0, 1), v = _.mul(_).oneMinus().negate(), y = g.sub(1), b = Qa(y.mul(y).mul(-26)).mul(io(0, .45, g)), x = io(2.6, 1.05, g).mul(io(.95, 1.2, g)), S = n.mul(ro(X(.5), X(1), h));
+		o.assign(to(o, v.mul(S))), s.addAssign(b.mul(S).mul(.45)), c.addAssign(x.mul(S).mul(.1));
+		let C = oo(co(i.sub(f).div(no(p, 1e-4)).mul(9).add(u)).mul(.5).add(.5), X(4)).mul(io(7, 1.1, g));
+		l.addAssign(b.add(C.mul(.8)).mul(io(.55, .95, h)));
+	}), qa(o.add(s).add(c), s, l, X(0));
 });
-function da(e, t) {
-	let n = ua(e, t.craterFreq, t.craterDepth, Ki(0, 0, 0)), r = ua(e, t.craterFreq.mul(2.7), t.craterDepth.mul(.45), Ki(11.3, 4.7, 19.1)), i = ua(e, t.craterFreq.mul(7.1), t.craterDepth.mul(.18), Ki(31.7, 23.9, 7.5)), a = sa(e.mul(1.7).add(Ki(5, 1.7, 9.3)), 4, 2, .55).mul(.5).add(.5), o = ra(X(.78), X(.18), t.maria), s = ia(o, o.add(.13), a), c = sa(e.mul(t.craterFreq.mul(16)), 4, 2, .5).mul(t.regolith).mul(t.craterDepth).mul(.28), l = n.x.add(r.x.mul(ra(X(1), X(.45), s))).add(i.x.mul(ra(X(1), X(.2), s))).add(c.mul(ra(X(1), X(.4), s))).sub(s.mul(t.mariaDepth)), u = n.z.add(r.z.mul(.7)).add(i.z.mul(.4));
-	return qi(l, sa(e.mul(3.1).add(Ki(17, 3, 21)), 3, 2, .5).mul(.07), s, u);
+function fo(e, t) {
+	let n = uo(e, t.craterFreq, t.craterDepth, Ka(0, 0, 0)), r = uo(e, t.craterFreq.mul(2.7), t.craterDepth.mul(.45), Ka(11.3, 4.7, 19.1)), i = uo(e, t.craterFreq.mul(7.1), t.craterDepth.mul(.18), Ka(31.7, 23.9, 7.5)), a = so(e.mul(1.7).add(Ka(5, 1.7, 9.3)), 4, 2, .55).mul(.5).add(.5), o = ro(X(.78), X(.18), t.maria), s = io(o, o.add(.13), a), c = so(e.mul(t.craterFreq.mul(16)), 4, 2, .5).mul(t.regolith).mul(t.craterDepth).mul(.28), l = n.x.add(r.x.mul(ro(X(1), X(.45), s))).add(i.x.mul(ro(X(1), X(.2), s))).add(c.mul(ro(X(1), X(.4), s))).sub(s.mul(t.mariaDepth)), u = n.z.add(r.z.mul(.7)).add(i.z.mul(.4));
+	return qa(l, so(e.mul(3.1).add(Ka(17, 3, 21)), 3, 2, .5).mul(.07), s, u);
 }
-function fa(e, t, n) {
-	let r = t.cos(), i = t.sin(), a = Ki(e.x, e.y.mul(r).sub(e.z.mul(i)), e.y.mul(i).add(e.z.mul(r))), o = n.cos(), s = n.sin();
-	return Ki(a.x.mul(o).add(a.z.mul(s)), a.y, a.z.mul(o).sub(a.x.mul(s)));
+function po(e, t, n) {
+	let r = t.cos(), i = t.sin(), a = Ka(e.x, e.y.mul(r).sub(e.z.mul(i)), e.y.mul(i).add(e.z.mul(r))), o = n.cos(), s = n.sin();
+	return Ka(a.x.mul(o).add(a.z.mul(s)), a.y, a.z.mul(o).sub(a.x.mul(s)));
 }
 //#endregion
 //#region src/layer-addons/builtins/moon/tsl/cartoon.ts
-var { float: pa, vec2: ma, vec3: ha, vec4: ga, Loop: _a, acos: va, sqrt: ya, cos: ba, sin: xa, dot: Sa, abs: Ca, min: wa, max: Ta, mix: Ea, smoothstep: Da, clamp: Oa, normalize: ka, step: Aa, length: ja, pow: Ma, mx_fractal_noise_float: Na, mx_noise_float: Pa } = te, Fa = 2.399963229728653;
-function Ia(e, t, n, r, i, a, o, s) {
-	let c = Na(t.mul(2.3).add(ha(5, 1.7, 9.3)), 4, 2.2, .5).mul(.5).add(.5), l = Ea(pa(.7), pa(.34), s.maria), u = Da(l, l.add(.05), c), d = Ea(s.baseColor, s.mareColor, u), f = pa(0).toVar(), p = pa(0).toVar(), m = Ta(s.cartoonCraters, 1);
-	_a(64, ({ i: e }) => {
-		let n = pa(e), i = Aa(n, m.sub(.5)), o = n.mul(2).add(1).div(m).oneMinus(), c = ya(Ta(o.mul(o).oneMinus(), 0)), l = n.mul(Fa), u = ha(ba(l).mul(c), o, xa(l).mul(c)), d = la(ha(n, n.mul(.37), 3.1)), h = ka(u.add(d.xyz.sub(.5).mul(.22))), g = s.cartoonCraterSize.mul(Ma(d.w, pa(1.9)).mul(1.5).add(.16)), _ = ka(t.sub(h.mul(Sa(t, h))).add(1e-5)), v = va(Oa(Sa(t, h), -1, 1)), y = Pa(_.mul(1.15).add(h.mul(11))), b = g.mul(pa(1).add(y.mul(s.cartoonWobble))), x = Da(b.mul(.94), b, v).oneMinus(), S = r.sub(h.mul(Sa(r, h))), C = Sa(_, ka(Ea(a.sub(h.mul(Sa(a, h))), S, Da(.25, .8, ja(S)).mul(s.cartoonSunLean)).add(1e-5))), w = Da(b.mul(.25), b.mul(.72), v).mul(x), ee = w.mul(Da(-.5, .2, C).oneMinus()), T = w.mul(Da(-.2, .5, C)), E = x.mul(.3).add(ee.mul(.45)).sub(T.mul(1.1));
-		f.addAssign(E.mul(s.cartoonRelief).mul(i));
-		let D = b.mul(.05).add(.003), O = Ca(v.sub(b)).div(D).oneMinus().clamp(0, 1);
-		p.addAssign(O.mul(i));
+var { float: mo, vec2: ho, vec3: go, vec4: _o, Loop: vo, acos: yo, sqrt: bo, cos: xo, sin: So, dot: Co, abs: wo, min: To, max: Eo, mix: Do, smoothstep: Oo, clamp: ko, normalize: Ao, step: jo, length: Mo, pow: No, mx_fractal_noise_float: Po, mx_noise_float: Fo } = ee, Io = 2.399963229728653;
+function Lo(e, t, n, r, i, a, o, s) {
+	let c = Po(t.mul(2.3).add(go(5, 1.7, 9.3)), 4, 2.2, .5).mul(.5).add(.5), l = Do(mo(.7), mo(.34), s.maria), u = Oo(l, l.add(.05), c), d = Do(s.baseColor, s.mareColor, u), f = mo(0).toVar(), p = mo(0).toVar(), m = Eo(s.cartoonCraters, 1);
+	vo(64, ({ i: e }) => {
+		let n = mo(e), i = jo(n, m.sub(.5)), o = n.mul(2).add(1).div(m).oneMinus(), c = bo(Eo(o.mul(o).oneMinus(), 0)), l = n.mul(Io), u = go(xo(l).mul(c), o, So(l).mul(c)), d = lo(go(n, n.mul(.37), 3.1)), h = Ao(u.add(d.xyz.sub(.5).mul(.22))), g = s.cartoonCraterSize.mul(No(d.w, mo(1.9)).mul(1.5).add(.16)), _ = Ao(t.sub(h.mul(Co(t, h))).add(1e-5)), v = yo(ko(Co(t, h), -1, 1)), y = Fo(_.mul(1.15).add(h.mul(11))), b = g.mul(mo(1).add(y.mul(s.cartoonWobble))), x = Oo(b.mul(.94), b, v).oneMinus(), S = r.sub(h.mul(Co(r, h))), C = Co(_, Ao(Do(a.sub(h.mul(Co(a, h))), S, Oo(.25, .8, Mo(S)).mul(s.cartoonSunLean)).add(1e-5))), w = Oo(b.mul(.25), b.mul(.72), v).mul(x), T = w.mul(Oo(-.5, .2, C).oneMinus()), E = w.mul(Oo(-.2, .5, C)), D = x.mul(.3).add(T.mul(.45)).sub(E.mul(1.1));
+		f.addAssign(D.mul(s.cartoonRelief).mul(i));
+		let O = b.mul(.05).add(.003), k = wo(v.sub(b)).div(O).oneMinus().clamp(0, 1);
+		p.addAssign(k.mul(i));
 	});
-	let h = Sa(n, o).mul(.5).add(.5), g = Ea(s.cartoonForm.oneMinus(), 1, Da(.1, .95, h)), _ = Ea(d.mul(pa(1).add(f.clamp(-.8, .8))).mul(g), s.mareColor.mul(.22), wa(p, 1).mul(s.cartoonOutline).clamp(0, 1)), v = s.cartoonSoftness.mul(.4).add(.012), y = Sa(n, i), b = ka(ma(i.x, i.y).add(1e-4)), x = Ta(s.cartoonShadowSize, .001), S = b.mul(Ea(x.sub(1), x.add(1), s.phaseT).negate()), C = Ea(y, ja(e.sub(S)).sub(x), Da(0, .15, s.cartoonShadowSize)), w = Da(v.negate(), v, C), ee = Da(v, v.add(.13), C).oneMinus().mul(w).mul(s.cartoonEdgeGlow), T = _.add(_.mul(ee)).mul(s.cartoonLightIntensity).add(_.mul(s.cartoonFill)), E = Ea(Ea(s.nightColor.mul(s.cartoonNightStrength), T, w), T, s.cartoonCrop), D = Ea(pa(1), w, s.cartoonCrop);
-	return ga(E.mul(s.exposure), D);
+	let h = Co(n, o).mul(.5).add(.5), g = Do(s.cartoonForm.oneMinus(), 1, Oo(.1, .95, h)), _ = Do(d.mul(mo(1).add(f.clamp(-.8, .8))).mul(g), s.mareColor.mul(.22), To(p, 1).mul(s.cartoonOutline).clamp(0, 1)), v = s.cartoonSoftness.mul(.4).add(.012), y = Co(n, i), b = Ao(ho(i.x, i.y).add(1e-4)), x = Eo(s.cartoonShadowSize, .001), S = b.mul(Do(x.sub(1), x.add(1), s.phaseT).negate()), C = Do(y, Mo(e.sub(S)).sub(x), Oo(0, .15, s.cartoonShadowSize)), w = Oo(v.negate(), v, C), T = Oo(v, v.add(.13), C).oneMinus().mul(w).mul(s.cartoonEdgeGlow), E = _.add(_.mul(T)).mul(s.cartoonLightIntensity).add(_.mul(s.cartoonFill)), D = Do(Do(s.nightColor.mul(s.cartoonNightStrength), E, w), E, s.cartoonCrop), O = Do(mo(1), w, s.cartoonCrop);
+	return _o(D.mul(s.exposure), O);
 }
 //#endregion
 //#region src/layer-addons/builtins/moon/tsl/hapke.ts
-var { acos: La, clamp: Ra, cos: za, exp: Ba, float: Va, max: Z, min: Ha, mix: Ua, pow: Wa, select: Ga, sin: Ka, sqrt: qa, step: Ja, tan: Ya } = te, Xa = Math.PI, Q = 1e-6;
-function Za(e, t) {
+var { acos: Ro, clamp: zo, cos: Bo, exp: Vo, float: Ho, max: Z, min: Uo, mix: Wo, pow: Go, select: Ko, sin: qo, sqrt: Jo, step: Yo, tan: Xo } = ee, Zo = Math.PI, Q = 1e-6;
+function Qo(e, t) {
 	return e.mul(2).add(1).div(e.mul(t).mul(2).add(1));
 }
-function Qa(e, t, n) {
-	let r = (t, n) => Ua(Va(t), Va(n), e), i = Ra(n, 0, 1).mul(.25).add(1), a = r(Fi.singleScatteringAlbedo, Ii.singleScatteringAlbedo).mul(t.clamp(-.07, .07).add(1)).mul(i).clamp(.02, .95);
+function $o(e, t, n) {
+	let r = (t, n) => Wo(Ho(t), Ho(n), e), i = zo(n, 0, 1).mul(.25).add(1), a = r(Fa.singleScatteringAlbedo, Ia.singleScatteringAlbedo).mul(t.clamp(-.07, .07).add(1)).mul(i).clamp(.02, .95);
 	return {
-		b: r(Fi.b, Ii.b),
-		c: r(Fi.c, Ii.c),
-		oppositionAmplitude: r(Fi.oppositionAmplitude, Ii.oppositionAmplitude),
-		oppositionWidth: r(Fi.oppositionWidth, Ii.oppositionWidth),
+		b: r(Fa.b, Ia.b),
+		c: r(Fa.c, Ia.c),
+		oppositionAmplitude: r(Fa.oppositionAmplitude, Ia.oppositionAmplitude),
+		oppositionWidth: r(Fa.oppositionWidth, Ia.oppositionWidth),
 		singleScatteringAlbedo: a
 	};
 }
-function $a({ cosPhase: e, material: t, mu: n, mu0: r }) {
-	let i = Ra(r, 0, 1), a = Ra(n, 0, 1), o = Ra(e, -1, 1), s = La(o), c = t.oppositionAmplitude.div(Ya(s.mul(.5)).div(t.oppositionWidth).add(1)), l = t.b.mul(t.b), u = l.oneMinus(), d = u.div(Wa(Z(Va(1).sub(t.b.mul(o).mul(2)).add(l), Q), 1.5)), f = u.div(Wa(Z(Va(1).add(t.b.mul(o).mul(2)).add(l), Q), 1.5)), p = t.c.add(1).mul(.5).mul(d).add(t.c.oneMinus().mul(.5).mul(f)), m = Math.cos(Ri), h = Math.sin(Ri), g = m / h, _ = g * g, v = h / m, y = Math.sqrt(1 + Xa * v * v), b = 1 / y, x = qa(Z(i.mul(i).oneMinus(), 0)), S = i.div(Z(x, Q)), C = Ba(S.mul(S).mul(-_ / Xa)), w = Ba(S.mul(-2 * g / Xa)), ee = i.add(x.mul(v).mul(C).div(Z(w.oneMinus().add(1), Q))).mul(b), T = qa(Z(a.mul(a).oneMinus(), 0)), E = a.div(Z(T, Q)), D = Ba(E.mul(E).mul(-_ / Xa)), O = Ba(E.mul(-2 * g / Xa)), k = a.add(T.mul(v).mul(D).div(Z(O.oneMinus().add(1), Q))).mul(b), A = x.mul(T), j = Ga(A.lessThanEqual(Q), Va(1), Ra(o.sub(a.mul(i)).div(Z(A, Q)), -1, 1)), M = La(j), N = M.mul(.5), te = Ba(Ya(Ha(N, Xa / 2 - 1e-4)).mul(-2)), P = Ka(N), ne = P.mul(P), F = M.div(Xa), I = i.greaterThanEqual(a), re = Ga(I, i.mul(b).div(Z(ee, Q)), a.mul(b).div(Z(k, Q))), ie = Z(Va(2).sub(O).sub(F.mul(w)), Q), ae = ne.mul(C), oe = i.add(x.mul(v).mul(j.mul(D).add(ae)).div(ie)).mul(b), se = a.add(T.mul(v).mul(D.sub(ae)).div(ie)).mul(b), L = Z(Va(2).sub(w).sub(F.mul(O)), Q), R = ne.mul(D), z = i.add(x.mul(v).mul(C.sub(R)).div(L)).mul(b), ce = a.add(T.mul(v).mul(j.mul(C).add(R)).div(L)).mul(b), le = Z(Ga(I, oe, z), Q), ue = Z(Ga(I, se, ce), Q), B = qa(Z(t.singleScatteringAlbedo.oneMinus(), 0)), de = Za(le, B).mul(Za(ue, B)), fe = c.add(1).mul(p).sub(1).add(de), pe = t.singleScatteringAlbedo.mul(.25).mul(le.div(le.add(ue))).mul(fe), me = ue.mul(i).div(Z(k.mul(ee).mul(y).mul(te.oneMinus().add(te.mul(re))), Q)), he = Ja(Q, i).mul(Ja(Q, a));
+function es({ cosPhase: e, material: t, mu: n, mu0: r }) {
+	let i = zo(r, 0, 1), a = zo(n, 0, 1), o = zo(e, -1, 1), s = Ro(o), c = t.oppositionAmplitude.div(Xo(s.mul(.5)).div(t.oppositionWidth).add(1)), l = t.b.mul(t.b), u = l.oneMinus(), d = u.div(Go(Z(Ho(1).sub(t.b.mul(o).mul(2)).add(l), Q), 1.5)), f = u.div(Go(Z(Ho(1).add(t.b.mul(o).mul(2)).add(l), Q), 1.5)), p = t.c.add(1).mul(.5).mul(d).add(t.c.oneMinus().mul(.5).mul(f)), m = Math.cos(Ra), h = Math.sin(Ra), g = m / h, _ = g * g, v = h / m, y = Math.sqrt(1 + Zo * v * v), b = 1 / y, x = Jo(Z(i.mul(i).oneMinus(), 0)), S = i.div(Z(x, Q)), C = Vo(S.mul(S).mul(-_ / Zo)), w = Vo(S.mul(-2 * g / Zo)), T = i.add(x.mul(v).mul(C).div(Z(w.oneMinus().add(1), Q))).mul(b), E = Jo(Z(a.mul(a).oneMinus(), 0)), D = a.div(Z(E, Q)), O = Vo(D.mul(D).mul(-_ / Zo)), k = Vo(D.mul(-2 * g / Zo)), A = a.add(E.mul(v).mul(O).div(Z(k.oneMinus().add(1), Q))).mul(b), j = x.mul(E), M = Ko(j.lessThanEqual(Q), Ho(1), zo(o.sub(a.mul(i)).div(Z(j, Q)), -1, 1)), N = Ro(M), P = N.mul(.5), ee = Vo(Xo(Uo(P, Zo / 2 - 1e-4)).mul(-2)), F = qo(P), te = F.mul(F), I = N.div(Zo), L = i.greaterThanEqual(a), ne = Ko(L, i.mul(b).div(Z(T, Q)), a.mul(b).div(Z(A, Q))), re = Z(Ho(2).sub(k).sub(I.mul(w)), Q), ie = te.mul(C), ae = i.add(x.mul(v).mul(M.mul(O).add(ie)).div(re)).mul(b), oe = a.add(E.mul(v).mul(O.sub(ie)).div(re)).mul(b), se = Z(Ho(2).sub(w).sub(I.mul(k)), Q), ce = te.mul(O), le = i.add(x.mul(v).mul(C.sub(ce)).div(se)).mul(b), R = a.add(E.mul(v).mul(M.mul(C).add(ce)).div(se)).mul(b), z = Z(Ko(L, ae, le), Q), ue = Z(Ko(L, oe, R), Q), de = Jo(Z(t.singleScatteringAlbedo.oneMinus(), 0)), fe = Qo(z, de).mul(Qo(ue, de)), B = c.add(1).mul(p).sub(1).add(fe), pe = t.singleScatteringAlbedo.mul(.25).mul(z.div(z.add(ue))).mul(B), me = ue.mul(i).div(Z(A.mul(T).mul(y).mul(ee.oneMinus().add(ee.mul(ne))), Q)), he = Yo(Q, i).mul(Yo(Q, a));
 	return Z(pe.mul(me), 0).mul(he);
 }
-function eo(e) {
-	return e.div(Wi);
+function ts(e) {
+	return e.div(Wa);
 }
-function to(e) {
-	let t = Va(Xa).sub(e);
-	return Z(Ka(t).add(Va(Xa).sub(t).mul(za(t))).div(Xa), 0).mul(Bi);
+function ns(e) {
+	let t = Ho(Zo).sub(e);
+	return Z(qo(t).add(Ho(Zo).sub(t).mul(Bo(t))).div(Zo), 0).mul(Ba);
 }
 //#endregion
 //#region src/layer-addons/builtins/moon/baker.ts
-var { Fn: no, instanceIndex: ro, uniform: $, textureStore: io, textureLoad: ao, int: oo, float: so, vec2: co, vec3: lo, vec4: uo, ivec2: fo, floor: po, sqrt: mo, length: ho, dot: go, min: _o, max: vo, mix: yo, clamp: bo, smoothstep: xo, normalize: So, acos: Co } = te, wo = 24, To = .76 * 2.6, Eo = Math.tan(zi), Do = class {
+var { Fn: rs, instanceIndex: is, uniform: $, textureStore: as, textureLoad: os, int: ss, float: cs, vec2: ls, vec3: us, vec4: ds, ivec2: fs, floor: ps, sqrt: ms, length: hs, dot: gs, min: _s, max: vs, mix: ys, clamp: bs, smoothstep: xs, normalize: Ss, acos: Cs } = ee, ws = 24, Ts = .76 * 2.6, Es = Math.tan(za), Ds = class {
 	constructor(e, t) {
 		this.realisticPasses = [], this.cartoonPasses = [], this.renderer = e, this.size = t.resolution, this.U = {
 			craterFreq: $(t.craterFreq),
@@ -2902,7 +3529,8 @@ var { Fn: no, instanceIndex: ro, uniform: $, textureStore: io, textureLoad: ao, 
 			tilt: $(t.bodyTilt),
 			rotation: $(t.bodyRotation),
 			exposure: $(t.exposure),
-			sunDir: $(new G.Vector3(0, 0, 1)),
+			shadowSoftness: $(t.shadowSoftness),
+			sunDir: $(new W.Vector3(0, 0, 1)),
 			phaseT: $(1),
 			cartoonLightIntensity: $(t.cartoonLightIntensity),
 			cartoonFill: $(t.cartoonFill),
@@ -2918,16 +3546,16 @@ var { Fn: no, instanceIndex: ro, uniform: $, textureStore: io, textureLoad: ao, 
 			cartoonShadowSize: $(t.cartoonShadowSize),
 			cartoonEdgeGlow: $(t.cartoonEdgeGlow),
 			cartoonCrop: $(+!!t.cartoonCrop),
-			baseColor: $(new G.Color(t.baseColor)),
-			mareColor: $(new G.Color(t.mareColor)),
-			nightColor: $(new G.Color(t.nightColor))
+			baseColor: $(new W.Color(t.baseColor)),
+			mareColor: $(new W.Color(t.mareColor)),
+			nightColor: $(new W.Color(t.nightColor))
 		}, this.build(), this.setSun(t);
 	}
 	build() {
 		let e = this.size;
-		this.terrainTex = new G.StorageTexture(e, e), this.terrainTex.type = G.FloatType, this.deriveTex = new G.StorageTexture(e, e), this.deriveTex.type = G.FloatType, this.outputTex = new G.StorageTexture(e, e), this.outputTex.type = G.HalfFloatType, this.outputTex.colorSpace = G.NoColorSpace, this.outputTex.minFilter = G.LinearFilter, this.outputTex.magFilter = G.LinearFilter, this.outputTex.wrapS = G.ClampToEdgeWrapping, this.outputTex.wrapT = G.ClampToEdgeWrapping;
-		let t = this.U, n = (t, n) => co(t.add(.5).div(e), n.add(.5).div(e)).sub(.5).mul(2 / Pi), r = (t) => fo(bo(po(t.mul(Pi * .5).add(.5).mul(e)), co(0), co(e - 1))), i = (e) => ao(this.terrainTex, r(e)).x, a = (t, n) => fo(bo(t, oo(0), oo(e - 1)), bo(n, oo(0), oo(e - 1))), o = () => {
-			let t = oo(ro.mod(e)), r = oo(ro.div(e)), i = n(so(t), so(r)), a = ho(i), o = i.div(vo(a, 1)), s = mo(vo(go(o, o).oneMinus(), 0));
+		this.terrainTex = new W.StorageTexture(e, e), this.terrainTex.type = W.FloatType, this.deriveTex = new W.StorageTexture(e, e), this.deriveTex.type = W.FloatType, this.outputTex = new W.StorageTexture(e, e), this.outputTex.type = W.HalfFloatType, this.outputTex.colorSpace = W.NoColorSpace, this.outputTex.minFilter = W.LinearFilter, this.outputTex.magFilter = W.LinearFilter, this.outputTex.wrapS = W.ClampToEdgeWrapping, this.outputTex.wrapT = W.ClampToEdgeWrapping;
+		let t = this.U, n = (t, n) => ls(t.add(.5).div(e), n.add(.5).div(e)).sub(.5).mul(2 / Zn), r = (t) => fs(bs(ps(t.mul(Zn * .5).add(.5).mul(e)), ls(0), ls(e - 1))), i = (e) => os(this.terrainTex, r(e)).x, a = (t, n) => fs(bs(t, ss(0), ss(e - 1)), bs(n, ss(0), ss(e - 1))), o = () => {
+			let t = ss(is.mod(e)), r = ss(is.div(e)), i = n(cs(t), cs(r)), a = hs(i), o = i.div(vs(a, 1)), s = ms(vs(gs(o, o).oneMinus(), 0));
 			return {
 				x: t,
 				y: r,
@@ -2935,35 +3563,35 @@ var { Fn: no, instanceIndex: ro, uniform: $, textureStore: io, textureLoad: ao, 
 				r: a,
 				pc: o,
 				z: s,
-				n: lo(o.x, o.y, s)
+				n: us(o.x, o.y, s)
 			};
-		}, s = no(() => {
-			let { x: e, y: n, n: r } = o(), i = fa(r, t.tilt, t.rotation);
-			io(this.terrainTex, fo(e, n), da(i, t)).toWriteOnly();
-		})().compute(e * e), c = no(() => {
-			let { x: t, y: n, pc: r, z: i, n: s } = o(), c = (e, t) => ao(this.terrainTex, a(e, t)).x, l = 2 / (e * Pi), u = c(t.add(1), n).sub(c(t.sub(1), n)).div(2 * l), d = c(t, n.add(1)).sub(c(t, n.sub(1))).div(2 * l), f = vo(i, .06), p = f.mul(f), m = r.x, h = r.y, g = p.add(h.mul(h)).mul(u).sub(m.mul(h).mul(d)), _ = p.add(m.mul(m)).mul(d).sub(m.mul(h).mul(u)), v = lo(g, _, g.mul(m).add(_.mul(h)).div(f).negate()), y = xo(0, .22, i), b = So(s.sub(v.mul(y)));
-			io(this.deriveTex, fo(t, n), uo(b, 1)).toWriteOnly();
-		})().compute(e * e), l = no(() => {
-			let { x: n, y: r, r: a, pc: s, n: c } = o(), l = ao(this.terrainTex, fo(n, r)), u = ao(this.deriveTex, fo(n, r)), d = l.x, f = l.y, p = l.z, m = l.w.mul(t.rays), h = u.xyz, g = t.sunDir, _ = lo(0, 0, 1), v = go(h, g), y = go(c, g), b = go(h, _), x = bo(go(g, _), -1, 1), S = Co(x), C = Qa(p, f, m), w = So(g.sub(c.mul(y)).add(lo(1e-6, 0, 0))), ee = y.div(mo(vo(y.mul(y).oneMinus(), 1e-4))), T = bo(so(To).div(vo(t.craterFreq, .1)), .11, .4), E = so(1).toVar();
-			for (let e = 1; e <= wo; e++) {
-				let t = T.mul(e / wo), n = i(s.add(w.xy.mul(t))).sub(t.mul(t).mul(.5)), r = d.add(t.mul(ee)), a = vo(t.mul(Eo), 1e-5);
-				E.assign(_o(E, xo(a.negate(), a, r.sub(n))));
+		}, s = rs(() => {
+			let { x: e, y: n, n: r } = o(), i = po(r, t.tilt, t.rotation);
+			as(this.terrainTex, fs(e, n), fo(i, t)).toWriteOnly();
+		})().compute(e * e), c = rs(() => {
+			let { x: t, y: n, pc: r, z: i, n: s } = o(), c = (e, t) => os(this.terrainTex, a(e, t)).x, l = 2 / (e * Zn), u = c(t.add(1), n).sub(c(t.sub(1), n)).div(2 * l), d = c(t, n.add(1)).sub(c(t, n.sub(1))).div(2 * l), f = vs(i, .06), p = f.mul(f), m = r.x, h = r.y, g = p.add(h.mul(h)).mul(u).sub(m.mul(h).mul(d)), _ = p.add(m.mul(m)).mul(d).sub(m.mul(h).mul(u)), v = us(g, _, g.mul(m).add(_.mul(h)).div(f).negate()), y = xs(0, .22, i), b = Ss(s.sub(v.mul(y)));
+			as(this.deriveTex, fs(t, n), ds(b, 1)).toWriteOnly();
+		})().compute(e * e), l = rs(() => {
+			let { x: n, y: r, r: a, pc: s, n: c } = o(), l = os(this.terrainTex, fs(n, r)), u = os(this.deriveTex, fs(n, r)), d = l.x, f = l.y, p = l.z, m = l.w.mul(t.rays), h = u.xyz, g = t.sunDir, _ = us(0, 0, 1), v = gs(h, g), y = gs(c, g), b = gs(h, _), x = bs(gs(g, _), -1, 1), S = Cs(x), C = $o(p, f, m), w = Ss(g.sub(c.mul(y)).add(us(1e-6, 0, 0))), T = y.div(ms(vs(y.mul(y).oneMinus(), 1e-4))), E = bs(cs(Ts).div(vs(t.craterFreq, .1)), .11, .4), D = t.shadowSoftness, O = D.mul(60).add(1), k = cs(1).toVar();
+			for (let e = 1; e <= ws; e++) {
+				let t = E.mul(e / ws), n = i(s.add(w.xy.mul(t))).sub(t.mul(t).mul(.5)), r = d.add(t.mul(T)), a = vs(t.mul(Es).mul(O), 1e-5);
+				k.assign(_s(k, xs(a.negate(), a, r.sub(n))));
 			}
-			let D = $a({
+			let A = D.mul(.4), j = v.add(ms(v.mul(v).add(A.mul(A)))).mul(.5), M = v.add(D.mul(vs(j.sub(v), 0))), N = D.mul(xs(cs(-.25), cs(.15), y).oneMinus()), P = ys(k, cs(1), N), ee = es({
 				cosPhase: x,
 				material: C,
 				mu: b,
-				mu0: v
-			}).mul(E), O = $a({
+				mu0: M
+			}).mul(P), F = es({
 				cosPhase: 1,
 				material: C,
 				mu: b,
 				mu0: b
-			}).mul(to(S)), k = lo(eo(D.add(O)).mul(t.exposure)), A = xo(1, 1 - 2 / (e * Pi) * 1.5, a);
-			io(this.outputTex, fo(n, r), uo(k, A)).toWriteOnly();
-		})().compute(e * e), u = no(() => {
-			let { x: n, y: r, p: i, r: a, n: s } = o(), c = fa(s, t.tilt, t.rotation), l = fa(t.sunDir, t.tilt, t.rotation), u = So(lo(-.48, .62, .62)), d = fa(u, t.tilt, t.rotation), f = Ia(i, c, s, l, t.sunDir, d, u, t), p = xo(.93, 1, a), m = yo(f.xyz, t.mareColor.mul(.22), p.mul(t.cartoonOutline)), h = xo(1, 1 - 2 / (e * Pi) * 1.5, a).mul(f.w);
-			io(this.outputTex, fo(n, r), uo(m, h)).toWriteOnly();
+			}).mul(ns(S)), te = us(ts(ee.add(F)).mul(t.exposure)), I = xs(1, 1 - 2 / (e * Zn) * 1.5, a);
+			as(this.outputTex, fs(n, r), ds(te, I)).toWriteOnly();
+		})().compute(e * e), u = rs(() => {
+			let { x: n, y: r, p: i, r: a, n: s } = o(), c = po(s, t.tilt, t.rotation), l = po(t.sunDir, t.tilt, t.rotation), u = Ss(us(-.48, .62, .62)), d = po(u, t.tilt, t.rotation), f = Lo(i, c, s, l, t.sunDir, d, u, t), p = xs(.93, 1, a), m = ys(f.xyz, t.mareColor.mul(.22), p.mul(t.cartoonOutline)), h = xs(1, 1 - 2 / (e * Zn) * 1.5, a).mul(f.w);
+			as(this.outputTex, fs(n, r), ds(m, h)).toWriteOnly();
 		})().compute(e * e);
 		this.realisticPasses = [
 			s,
@@ -2972,8 +3600,13 @@ var { Fn: no, instanceIndex: ro, uniform: $, textureStore: io, textureLoad: ao, 
 		], this.cartoonPasses = [u];
 	}
 	setSun(e) {
-		let t = (e.phase - .5) * Math.PI * 2;
-		this.U.sunDir.value.set(Math.sin(t), e.sunTilt, Math.cos(t)).normalize(), this.U.phaseT.value = (1 - Math.cos(e.phase * Math.PI * 2)) * .5;
+		let t = er(e);
+		if (t) {
+			this.U.sunDir.value.set(t[0], t[1], t[2]), this.U.phaseT.value = (1 + t[2]) * .5;
+			return;
+		}
+		let n = (e.phase - .5) * Math.PI * 2;
+		this.U.sunDir.value.set(Math.sin(n), e.sunTilt, Math.cos(n)).normalize(), this.U.phaseT.value = (1 - Math.cos(e.phase * Math.PI * 2)) * .5;
 	}
 	sync(e) {
 		for (let t of Object.keys(this.U)) {
@@ -2998,35 +3631,36 @@ var { Fn: no, instanceIndex: ro, uniform: $, textureStore: io, textureLoad: ao, 
 };
 //#endregion
 //#region src/layer-addons/builtins/moon/service.ts
-function Oo(e) {
+function Os(e) {
 	return !!(e && typeof e.computeAsync == "function");
 }
-function ko(e) {
+function ks(e) {
 	return 2 ** Math.ceil(Math.log2(Math.max(1, e)));
 }
-function Ao(e, t) {
+function As(e, t) {
 	if (e.resolutionMode !== "auto") return Number(e.resolutionMode);
-	let n = Math.max(e.placement.angularHeight, e.placement.angularWidth), r = ko((t.kind === "equirect" ? n / Math.PI * Math.max(1, t.height) : Math.tan(n / 2) / Math.max(Math.tan(t.verticalFovRadians / 2), 1e-6) * Math.max(1, t.renderHeight)) / Pi);
-	return Math.min(at, Math.max(128, r));
+	let n = Math.max(e.placement.angularHeight, e.placement.angularWidth), r = ks((t.kind === "equirect" ? n / Math.PI * Math.max(1, t.height) : Math.tan(n / 2) / Math.max(Math.tan(t.verticalFovRadians / 2), 1e-6) * Math.max(1, t.renderHeight)) / Zn);
+	return Math.min(st, Math.max(128, r));
 }
-function jo(e, t) {
-	let { placement: n, resolutionMode: r, ...i } = ut(e);
+function js(e, t) {
+	let n = ft(e), { placement: r, resolutionMode: i, ...a } = n, o = er(n);
 	return JSON.stringify({
-		appearance: i,
+		appearance: a,
+		frameLight: o ? o.map((e) => Math.round(e * 8192) / 8192) : null,
 		resolution: t
 	});
 }
-function Mo(e, t = []) {
+function Ms(e, t = []) {
 	return e.forEach((e) => {
-		e.enabled && (e.type === "group" ? Mo(e.children, t) : e.type === "moon" && t.push(e));
+		e.enabled && (e.type === "group" ? Ms(e.children, t) : e.type === "moon" && t.push(e));
 	}), t;
 }
-var No = class {
+var Ns = class {
 	#e;
 	#t = /* @__PURE__ */ new Map();
 	#n = !1;
 	constructor(e) {
-		if (!Oo(e)) throw Error("Moon layers require a WebGPU renderer with compute support.");
+		if (!Os(e)) throw Error("Moon layers require a WebGPU renderer with compute support.");
 		this.#e = e;
 	}
 	canBake() {
@@ -3034,8 +3668,8 @@ var No = class {
 	}
 	async bakeLayer(e, t, n) {
 		if (this.#n) throw Error("Moon bake service has been disposed.");
-		let r = ut(t), i = Ao(r, n), a = {
-			key: jo(r, i),
+		let r = ft(t), i = As(r, n), a = {
+			key: js(r, i),
 			params: {
 				...r,
 				resolution: i
@@ -3053,7 +3687,7 @@ var No = class {
 		return o.baker.outputTex;
 	}
 	async bakeManifest(e, t) {
-		let n = Mo(e), r = new Set(n.map((e) => e.id));
+		let n = Ms(e), r = new Set(n.map((e) => e.id));
 		this.#t.forEach((e, t) => {
 			r.has(t) || this.disposeLayer(t);
 		});
@@ -3074,7 +3708,7 @@ var No = class {
 		try {
 			for (; !t.disposeRequested && t.completedKey !== t.request.key;) {
 				let e = t.request, n = t.baker, r = null;
-				if ((!n || t.bakerResolution !== e.resolution) && (r = new Do(this.#e, e.params), n = r), await n.bake(e.params), t.disposeRequested) {
+				if ((!n || t.bakerResolution !== e.resolution) && (r = new Ds(this.#e, e.params), n = r), await n.bake(e.params), t.disposeRequested) {
 					r?.dispose();
 					break;
 				}
@@ -3085,25 +3719,25 @@ var No = class {
 		}
 	}
 };
-function Po(e) {
-	return Oo(e) ? new No(e) : null;
+function Ps(e) {
+	return Os(e) ? new Ns(e) : null;
 }
 //#endregion
 //#region src/skybox.ts
-var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
+var Fs = { starsOmitted: !0 }, Is = P.MathUtils.degToRad(50), Ls = 1024, Rs = {
 	composition: {
 		mode: "alpha-over",
 		order: "bottom-to-top"
 	},
-	geometry: dt,
+	geometry: pt,
 	nodes: [],
 	version: 2
-}, zo = class extends N.Mesh {
+}, zs = class extends P.Mesh {
 	#e = {};
 	#t = /* @__PURE__ */ new Map();
-	#n = { ...cr };
+	#n = { ...xr };
 	#r = !1;
-	#i = dt;
+	#i = pt;
 	#a = /* @__PURE__ */ new Map();
 	#o = /* @__PURE__ */ new Map();
 	#s = {
@@ -3114,11 +3748,11 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 			this.#a.set(e, t), this.material.userData.applyImageLayerPlacement?.(e, t);
 		},
 		scheduleResourceBake: (e, t) => {
-			let n = Ni(this.#c.nodes, e);
+			let n = Pa(this.#c.nodes, e);
 			n?.type === "starfield" ? this.scheduleStarfieldTextureBake(e, t) : n?.type === "moon" && this.scheduleMoonTextureBake(e, t);
 		}
 	};
-	#c = Ro;
+	#c = Rs;
 	#l = null;
 	#u = /* @__PURE__ */ new Map();
 	#d = null;
@@ -3134,16 +3768,16 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 	#x = /* @__PURE__ */ new Map();
 	#S = 0;
 	#C = /* @__PURE__ */ new Map();
-	#w = new N.Vector2();
-	#T = new N.Quaternion();
-	#E = new N.Color();
+	#w = new P.Vector2();
+	#T = new P.Quaternion();
+	#E = new P.Color();
 	constructor() {
-		super(gt(dt), Ci(Ro, cr, /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), !1)), this.frustumCulled = !1, this.renderOrder = -1, this.onBeforeRender = ((e, t, n) => {
+		super(St(pt), wa(Rs, xr, /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), /* @__PURE__ */ new Map(), !1)), this.frustumCulled = !1, this.renderOrder = -1, this.onBeforeRender = ((e, t, n) => {
 			this.renderStarfieldGlintTargets(e, n);
 		});
 	}
 	fromManifest(e) {
-		return this.#c = mt(e), this.applyGeometry(this.#c.geometry ?? dt), this;
+		return this.#c = bt(e), this.applyGeometry(this.#c.geometry ?? pt), this;
 	}
 	setGeometry(e) {
 		return this.applyGeometry(e), this;
@@ -3155,7 +3789,7 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 		}, this;
 	}
 	setRenderer(e) {
-		return this.#h = e, this.#g?.dispose(), this.#g = A(e), this.disposeMoonTextures(), this.#d = Po(e), this.syncMoonTextures(), this.#C.forEach((e) => {
+		return this.#h = e, this.#g?.dispose(), this.#g = j(e), this.disposeMoonTextures(), this.#d = Ps(e), this.syncMoonTextures(), this.#C.forEach((e) => {
 			e.dirty = !0;
 		}), this;
 	}
@@ -3198,10 +3832,10 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 		return e && (this.#h = e), this.setManifest(this.#c), this;
 	}
 	applyGeometry(e) {
-		let t = ht(e);
+		let t = xt(e);
 		if (this.#i.type === t.type && this.geometry) return;
 		let n = this.geometry;
-		this.#i = t, this.geometry = gt(t), n.dispose();
+		this.#i = t, this.geometry = St(t), n.dispose();
 	}
 	disposeOwnedTexture() {
 		this.#p?.dispose(), this.#p = null;
@@ -3209,7 +3843,7 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 	disposeStarfieldTextures() {
 		this.#v.forEach((e) => {
 			clearTimeout(e);
-		}), this.#v.clear(), this.#b.forEach((e) => Dr(e)), this.#b.clear(), this.#y.clear(), this.#g?.dispose(), this.#g = null;
+		}), this.#v.clear(), this.#b.forEach((e) => Oi(e)), this.#b.clear(), this.#y.clear(), this.#g?.dispose(), this.#g = null;
 	}
 	disposeMoonTextures() {
 		this.#u.forEach((e) => {
@@ -3219,13 +3853,13 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 	getMoonBakeTarget() {
 		return {
 			kind: "viewport",
-			renderHeight: this.#_?.renderHeight ?? Lo,
-			verticalFovRadians: this.#_?.verticalFovRadians ?? Io
+			renderHeight: this.#_?.renderHeight ?? Ls,
+			verticalFovRadians: this.#_?.verticalFovRadians ?? Is
 		};
 	}
 	syncMoonTextures() {
 		let e = /* @__PURE__ */ new Set();
-		vi(this.#c.nodes, (t) => {
+		ya(this.#c.nodes, (t) => {
 			t.type === "moon" && (e.add(t.id), this.scheduleMoonTextureBake(t.id, t.params));
 		}), Array.from(this.#f.keys()).forEach((t) => {
 			e.has(t) || (this.#d?.disposeLayer(t), this.#f.delete(t));
@@ -3238,14 +3872,14 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 		n && clearTimeout(n);
 		let r = setTimeout(async () => {
 			this.#u.delete(e);
-			let t = Ni(this.#c.nodes, e);
+			let t = Pa(this.#c.nodes, e);
 			if (t?.type !== "moon") return;
-			!this.#d && this.#h && (this.#d = Po(this.#h));
+			!this.#d && this.#h && (this.#d = Ps(this.#h));
 			let n = this.#d;
 			if (n?.canBake()) try {
 				let r = this.#f.get(e), i = await n.bakeLayer(e, t.params, this.getMoonBakeTarget());
 				if (n !== this.#d) return;
-				if (Ni(this.#c.nodes, e)?.type !== "moon") {
+				if (Pa(this.#c.nodes, e)?.type !== "moon") {
 					n.disposeLayer(e);
 					return;
 				}
@@ -3266,20 +3900,20 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 		t && (t.scene.remove(t.handle.object), t.handle.dispose(), t.target.dispose(), this.#C.delete(e), this.#x.delete(e), this.material.userData.applyStarfieldScreenTextures?.(this.#x));
 	}
 	createStarfieldGlintTarget(e) {
-		let t = new N.RenderTarget(1, 1, {
+		let t = new P.RenderTarget(1, 1, {
 			depthBuffer: !1,
-			format: N.RGBAFormat,
+			format: P.RGBAFormat,
 			generateMipmaps: !1,
-			magFilter: N.LinearFilter,
-			minFilter: N.LinearFilter,
+			magFilter: P.LinearFilter,
+			minFilter: P.LinearFilter,
 			stencilBuffer: !1,
-			type: N.UnsignedByteType
+			type: P.UnsignedByteType
 		});
-		return t.texture.colorSpace = N.SRGBColorSpace, t.texture.generateMipmaps = !1, t.texture.name = `Starfield screen target ${e}`, t;
+		return t.texture.colorSpace = P.SRGBColorSpace, t.texture.generateMipmaps = !1, t.texture.name = `Starfield screen target ${e}`, t;
 	}
 	syncStarfieldGlint(e, t) {
 		let n = this.#g;
-		if (!n?.createGlints || ji(this.#m) !== "live-webgpu") {
+		if (!n?.createGlints || Ma(this.#m) !== "live-webgpu") {
 			this.disposeStarfieldGlint(e);
 			return;
 		}
@@ -3294,14 +3928,14 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 			e.setViewport(this.#_), e.setCoverageTexture(null), i.scene.add(e.object), i.handle = e, i.geometryKey = r, i.dirty = !0;
 			return;
 		}
-		let a = n.createGlints(t), o = new N.Scene(), s = this.createStarfieldGlintTarget(e);
+		let a = n.createGlints(t), o = new P.Scene(), s = this.createStarfieldGlintTarget(e);
 		a.setViewport(this.#_), a.setCoverageTexture(null), o.add(a.object), this.#C.set(e, {
-			cameraQuaternion: new N.Quaternion(),
+			cameraQuaternion: new P.Quaternion(),
 			dirty: !0,
 			geometryKey: r,
 			handle: a,
 			hasCameraState: !1,
-			projectionMatrix: new N.Matrix4(),
+			projectionMatrix: new P.Matrix4(),
 			scene: o,
 			target: s
 		}), this.#x.set(e, s.texture), this.material.userData.applyStarfieldScreenTextures?.(this.#x);
@@ -3321,15 +3955,15 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 	}
 	syncStarfieldTextures() {
 		let e = /* @__PURE__ */ new Set();
-		vi(this.#c.nodes, (t) => {
+		ya(this.#c.nodes, (t) => {
 			if (t.type !== "starfield") return;
 			e.add(t.id), this.syncStarfieldGlint(t.id, t.params);
-			let n = this.#g?.createBakeKey(t.params, void 0, null, Fo) ?? "";
+			let n = this.#g?.createBakeKey(t.params, void 0, null, Fs) ?? "";
 			this.#y.get(t.id) !== n && this.scheduleStarfieldTextureBake(t.id, t.params);
 		}), Array.from(this.#b.keys()).forEach((t) => {
 			if (e.has(t)) return;
 			let n = this.#b.get(t);
-			n && Dr(n), this.#b.delete(t), this.#y.delete(t);
+			n && Oi(n), this.#b.delete(t), this.#y.delete(t);
 		}), Array.from(this.#C.keys()).forEach((t) => {
 			e.has(t) || this.disposeStarfieldGlint(t);
 		}), Array.from(this.#v.entries()).forEach(([t, n]) => {
@@ -3338,22 +3972,22 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 	}
 	scheduleStarfieldTextureBake(e, t) {
 		this.syncStarfieldGlint(e, t);
-		let n = this.#g?.createBakeKey(t, void 0, null, Fo) ?? "";
+		let n = this.#g?.createBakeKey(t, void 0, null, Fs) ?? "";
 		if (this.#y.get(e) === n) return;
 		let r = this.#v.get(e);
 		r && clearTimeout(r);
 		let i = setTimeout(() => {
 			this.#v.delete(e);
-			let t = Ni(this.#c.nodes, e);
+			let t = Pa(this.#c.nodes, e);
 			if (t?.type !== "starfield") return;
-			let r = this.#g?.createBakeKey(t.params, void 0, null, Fo) ?? "";
+			let r = this.#g?.createBakeKey(t.params, void 0, null, Fs) ?? "";
 			if (r !== n) {
 				this.scheduleStarfieldTextureBake(e, t.params);
 				return;
 			}
-			if (!this.#g && this.#h && (this.#g = A(this.#h)), !this.#g?.canBake()) return;
-			let i = this.#g.bakeTexture(t.params, r, void 0, null, Fo), a = this.#b.get(e);
-			a && a !== i && Dr(a), this.#b.set(e, i), this.#y.set(e, r), a ? this.refreshStarfieldTextureBindings() : (this.#l = null, this.setManifest(this.#c)), this.dispatchEvent({ type: "starfieldtexturechange" });
+			if (!this.#g && this.#h && (this.#g = j(this.#h)), !this.#g?.canBake()) return;
+			let i = this.#g.bakeTexture(t.params, r, void 0, null, Fs), a = this.#b.get(e);
+			a && a !== i && Oi(a), this.#b.set(e, i), this.#y.set(e, r), a ? this.refreshStarfieldTextureBindings() : (this.#l = null, this.setManifest(this.#c)), this.dispatchEvent({ type: "starfieldtexturechange" });
 		}, 150);
 		this.#v.set(e, i);
 	}
@@ -3364,7 +3998,7 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 		}), e.userData.applyStarfieldTextures?.(this.#b), e.userData.applyStarfieldScreenTextures?.(this.#x), e.userData.applyCloudFieldTextures?.(this.#t), e.userData.applyMoonTextures?.(this.#f), e.userData.applyTime?.(this.#S), n.dispose(), this.disposeOwnedTexture(), this.#p = t;
 	}
 	applyLiveManifestUniformUpdates() {
-		this.material.userData.applyCompositionParams?.(this.#c), this.material.userData.applyLayerParams && vi(this.#c.nodes, this.material.userData.applyLayerParams), this.material.userData.applyImageTextures?.(this.#o), this.material.userData.applyStarfieldTextures?.(this.#b), this.material.userData.applyStarfieldScreenTextures?.(this.#x), this.material.userData.applyCloudFieldTextures?.(this.#t), this.material.userData.applyMoonTextures?.(this.#f), this.material.userData.applyTime?.(this.#S), this.material.userData.applyEditorLayerState?.(this.#n), this.#a.forEach((e, t) => {
+		this.material.userData.applyCompositionParams?.(this.#c), this.material.userData.applyLayerParams && ya(this.#c.nodes, this.material.userData.applyLayerParams), this.material.userData.applyImageTextures?.(this.#o), this.material.userData.applyStarfieldTextures?.(this.#b), this.material.userData.applyStarfieldScreenTextures?.(this.#x), this.material.userData.applyCloudFieldTextures?.(this.#t), this.material.userData.applyMoonTextures?.(this.#f), this.material.userData.applyTime?.(this.#S), this.material.userData.applyEditorLayerState?.(this.#n), this.#a.forEach((e, t) => {
 			this.material.userData.applyImageLayerPlacement?.(t, e);
 		});
 	}
@@ -3389,25 +4023,29 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 		return this.updateImageLayerPlacement(e, t);
 	}
 	updateImageLayerPlacement(e, t) {
-		let n = Ni(this.#c.nodes, e);
+		let n = Pa(this.#c.nodes, e);
 		return n?.type === "image" && (n.params = {
 			...n.params,
 			placement: t
-		}), this.#a.set(e, t), this.material.userData.applyImageLayerPlacement?.(e, t), this.#c = pt(this.#c), vi(this.#c.nodes, (e) => {
-			e.type === "clouds" && this.#s.applyLayerParams(e);
+		}), this.#a.set(e, t), this.material.userData.applyImageLayerPlacement?.(e, t), this.#c = vt(this.#c), ya(this.#c.nodes, (t) => {
+			if (t.id === e) return;
+			let n = M(t.type);
+			n?.consumesLightSources && n.updateLive?.(this.#s, t);
 		}), this;
 	}
 	updateLayerComposition(e, t) {
-		let n = Ni(this.#c.nodes, e);
+		let n = Pa(this.#c.nodes, e);
 		return n ? (t.blendMode !== void 0 && (n.blendMode = t.blendMode), t.opacity !== void 0 && (n.opacity = t.opacity), this.material.userData.applyLayerComposition?.(n), this) : this;
 	}
 	updateLayer(e, t) {
-		let n = Ni(this.#c.nodes, e);
+		let n = Pa(this.#c.nodes, e);
 		if (!n || n.type === "group") return this;
-		n.params = t, this.#c = pt(this.#c);
-		let r = Ni(this.#c.nodes, e);
-		return !r || r.type === "group" ? this : (qt(this.#c, this.#t) && this.material.userData.applyCloudFieldTextures?.(this.#t), j(r.type)?.updateLive?.(this.#s, r), (r.type === "image" || r.type === "spot") && vi(this.#c.nodes, (e) => {
-			e.type === "clouds" && this.#s.applyLayerParams(e);
+		n.params = t, this.#c = vt(this.#c);
+		let r = Pa(this.#c.nodes, e);
+		return !r || r.type === "group" ? this : ($t(this.#c, this.#t) && this.material.userData.applyCloudFieldTextures?.(this.#t), M(r.type)?.updateLive?.(this.#s, r), M(r.type)?.getLightSource && ya(this.#c.nodes, (t) => {
+			if (t.id === e) return;
+			let n = M(t.type);
+			n?.consumesLightSources && n.updateLive?.(this.#s, t);
 		}), this.material.userData.applyTime?.(this.#S), this);
 	}
 	updateGradientLayer(e, t) {
@@ -3426,65 +4064,65 @@ var Fo = { starsOmitted: !0 }, Io = N.MathUtils.degToRad(50), Lo = 1024, Ro = {
 		return this.updateLayer(e, t);
 	}
 	setManifest(e) {
-		let t = mt(e);
-		this.#c = t, this.applyGeometry(this.#c.geometry ?? this.#i), qt(this.#c, this.#t), this.syncStarfieldTextures(), this.syncMoonTextures();
-		let n = ji(this.#m), r = Mi(this.#c, n, this.#r);
+		let t = bt(e);
+		this.#c = t, this.applyGeometry(this.#c.geometry ?? this.#i), $t(this.#c, this.#t), this.syncStarfieldTextures(), this.syncMoonTextures();
+		let n = Ma(this.#m), r = Na(this.#c, n, this.#r);
 		if (this.#l === r && n === "live-webgpu") return this.applyLiveManifestUniformUpdates(), this;
-		if (n === "live-webgpu") this.replaceMaterial(Ci(this.#c, this.#n, this.#o, this.#b, this.#x, /* @__PURE__ */ new Map(), this.#t, this.#f, this.#r));
+		if (n === "live-webgpu") this.replaceMaterial(wa(this.#c, this.#n, this.#o, this.#b, this.#x, /* @__PURE__ */ new Map(), this.#t, this.#f, this.#r));
 		else {
-			let e = ki(this.#c, this.#e);
-			this.replaceMaterial(Ai(e), e);
+			let e = Aa(this.#c, this.#e);
+			this.replaceMaterial(ja(e), e);
 		}
 		return this.#l = r, this.material.userData.applyTime?.(this.#S), this;
 	}
 	setBakedTexture(e) {
-		return this.replaceMaterial(Ai(e)), this.#l = null, this;
+		return this.replaceMaterial(ja(e)), this.#l = null, this;
 	}
 	invalidateBakeCache() {
-		return Ur(), this;
+		return Wi(), this;
 	}
 	dispose() {
-		this.geometry.dispose(), this.material.dispose(), this.disposeOwnedTexture(), Jt(this.#t), this.disposeMoonTextures(), this.disposeStarfieldTextures(), this.disposeStarfieldGlints();
+		this.geometry.dispose(), this.material.dispose(), this.disposeOwnedTexture(), en(this.#t), this.disposeMoonTextures(), this.disposeStarfieldTextures(), this.disposeStarfieldGlints();
 	}
 };
 //#endregion
 //#region src/baking/skybox-gpu-bake.ts
-function Bo(e) {
+function Bs(e) {
 	let t = e;
 	return !!(t && typeof t.render == "function" && typeof t.setRenderTarget == "function" && typeof t.getRenderTarget == "function");
 }
-function Vo(e) {
-	return e.some((e) => e.enabled && (e.type === "moon" || e.type === "group" && Vo(e.children)));
+function Vs(e) {
+	return e.some((e) => e.enabled && (e.type === "moon" || e.type === "group" && Vs(e.children)));
 }
-function Ho(e, t, n, r) {
-	let i = new N.RenderTarget(e, t, {
+function Hs(e, t, n, r) {
+	let i = new P.RenderTarget(e, t, {
 		depthBuffer: !1,
-		format: N.RGBAFormat,
+		format: P.RGBAFormat,
 		generateMipmaps: !1,
-		magFilter: N.LinearFilter,
-		minFilter: N.LinearFilter,
+		magFilter: P.LinearFilter,
+		minFilter: P.LinearFilter,
 		stencilBuffer: !1,
-		type: n ? r ? N.FloatType : N.HalfFloatType : N.UnsignedByteType,
-		wrapS: N.RepeatWrapping,
-		wrapT: N.ClampToEdgeWrapping
+		type: n ? r ? P.FloatType : P.HalfFloatType : P.UnsignedByteType,
+		wrapS: P.RepeatWrapping,
+		wrapT: P.ClampToEdgeWrapping
 	});
-	return i.texture.name = "GPU baked skybox composition", i.texture.colorSpace = n ? N.LinearSRGBColorSpace : N.SRGBColorSpace, i.texture.generateMipmaps = !1, i;
+	return i.texture.name = "GPU baked skybox composition", i.texture.colorSpace = n ? P.LinearSRGBColorSpace : P.SRGBColorSpace, i.texture.generateMipmaps = !1, i;
 }
-var Uo = class {
+var Us = class {
 	#e;
-	#t = new N.Scene();
-	#n = new N.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-	#r = new N.PlaneGeometry(2, 2);
+	#t = new P.Scene();
+	#n = new P.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+	#r = new P.PlaneGeometry(2, 2);
 	#i;
 	constructor(e) {
-		this.#e = e, this.#i = Po(e);
+		this.#e = e, this.#i = Ps(e);
 	}
 	canBake() {
-		return Bo(this.#e);
+		return Bs(this.#e);
 	}
 	async prepareMoonTextures(e, t) {
-		let n = mt(e);
-		if (!Vo(n.nodes)) return /* @__PURE__ */ new Map();
+		let n = bt(e);
+		if (!Vs(n.nodes)) return /* @__PURE__ */ new Map();
 		if (!this.#i) throw Error("Moon layers require WebGPU compute support for GPU export.");
 		return this.#i.bakeManifest(n.nodes, {
 			height: Math.max(1, Math.floor(t)),
@@ -3492,13 +4130,13 @@ var Uo = class {
 		});
 	}
 	bakeRenderTarget(e, t) {
-		let n = Math.max(1, Math.floor(t.width)), r = Math.max(1, Math.floor(t.height)), i = mt(e);
-		if (Vo(i.nodes) && !t.moonTextures) throw Error("Moon textures are not prepared. Await prepareMoonTextures() before bakeRenderTarget().");
+		let n = Math.max(1, Math.floor(t.width)), r = Math.max(1, Math.floor(t.height)), i = bt(e);
+		if (Vs(i.nodes) && !t.moonTextures) throw Error("Moon textures are not prepared. Await prepareMoonTextures() before bakeRenderTarget().");
 		let a = t.cloudFieldTextures ? null : /* @__PURE__ */ new Map(), o = t.cloudFieldTextures ?? a ?? /* @__PURE__ */ new Map();
-		a && qt(i, a);
-		let s = Ei(i, t.imageTextures ?? /* @__PURE__ */ new Map(), t.starfieldTextures ?? /* @__PURE__ */ new Map(), o, t.moonTextures ?? /* @__PURE__ */ new Map(), { flipY: t.flipY }), c = Ho(n, r, !!t.hdr, !!t.float), l = new N.Mesh(this.#r, s);
+		a && $t(i, a);
+		let s = Da(i, t.imageTextures ?? /* @__PURE__ */ new Map(), t.starfieldTextures ?? /* @__PURE__ */ new Map(), o, t.moonTextures ?? /* @__PURE__ */ new Map(), { flipY: t.flipY }), c = Hs(n, r, !!t.hdr, !!t.float), l = new P.Mesh(this.#r, s);
 		l.frustumCulled = !1;
-		let u = this.#e.getRenderTarget(), d = this.#e.autoClear, f = new N.Color(), p = this.#e.getClearAlpha();
+		let u = this.#e.getRenderTarget(), d = this.#e.autoClear, f = new P.Color(), p = this.#e.getClearAlpha();
 		this.#e.getClearColor(f);
 		try {
 			this.#t.clear(), this.#t.add(l), this.#e.autoClear = !0, this.#e.setClearColor(0, 0), this.#e.setRenderTarget(c), this.#e.clear(), this.#e.render(this.#t, this.#n), this.#t.remove(l);
@@ -3510,7 +4148,7 @@ var Uo = class {
 			target: c,
 			width: n,
 			dispose: () => {
-				s.dispose(), c.dispose(), a && Jt(a);
+				s.dispose(), c.dispose(), a && en(a);
 			}
 		};
 	}
@@ -3543,16 +4181,16 @@ var Uo = class {
 		return new Uint8ClampedArray(r.buffer);
 	}
 };
-function Wo(e) {
-	return Bo(e) ? new Uo(e) : null;
+function Ws(e) {
+	return Bs(e) ? new Us(e) : null;
 }
 //#endregion
 //#region src/loader/loader.ts
-var Go = class extends Error {
+var Gs = class extends Error {
 	constructor(e, t) {
 		super(e), this.name = "LoaderAssetError", this.entry = t.entry ?? null, this.event = t.event, this.id = t.id, this.phase = t.phase, this.src = t.src;
 	}
-}, Ko = class {
+}, Ks = class {
 	#e = {
 		total: 0,
 		loaded: 0,
@@ -3622,7 +4260,7 @@ var Go = class extends Error {
 	async #s(e, t) {
 		let n = this.#o.get(t) ?? null;
 		if (!n && !this.#b(t)) {
-			let e = this.#o.size === 0, n = new Go(e ? `No manifest loaded. Cannot resolve id: "${t}"` : `Manifest loaded but id not found: "${t}". Available ids: ${[...this.#o.keys()].join(", ")}`, {
+			let e = this.#o.size === 0, n = new Gs(e ? `No manifest loaded. Cannot resolve id: "${t}"` : `Manifest loaded but id not found: "${t}". Available ids: ${[...this.#o.keys()].join(", ")}`, {
 				id: t,
 				phase: e ? "no-manifest" : "id-not-found"
 			});
@@ -3651,7 +4289,7 @@ var Go = class extends Error {
 		return Array.isArray(e) ? e.map((e) => this.#l(e)) : "assets" in e ? e.assets.map((e) => this.#l(e)) : [this.#l(e)];
 	}
 	#l(e) {
-		if (!this.#u(e)) throw new Go("Invalid manifest entry.", { phase: "manifest-parse-error" });
+		if (!this.#u(e)) throw new Gs("Invalid manifest entry.", { phase: "manifest-parse-error" });
 		return e;
 	}
 	#u(e) {
@@ -3681,7 +4319,7 @@ var Go = class extends Error {
 	}
 	async #p(e, t, n) {
 		let r = this.#n.get(e);
-		if (!r) throw new Go(`No loader registered for type: ${e}`, {
+		if (!r) throw new Gs(`No loader registered for type: ${e}`, {
 			entry: n,
 			phase: "missing-extension",
 			src: t
@@ -3726,40 +4364,40 @@ var Go = class extends Error {
 };
 //#endregion
 //#region src/loader/extensions/texture.ts
-function qo(e) {
-	return e.colorSpace = N.SRGBColorSpace, e.wrapS = N.ClampToEdgeWrapping, e.wrapT = N.ClampToEdgeWrapping, e.flipY = !1, e.minFilter = N.LinearMipmapLinearFilter, e.magFilter = N.LinearFilter, e.generateMipmaps = !0, e.needsUpdate = !0, e;
+function qs(e) {
+	return e.colorSpace = P.SRGBColorSpace, e.wrapS = P.ClampToEdgeWrapping, e.wrapT = P.ClampToEdgeWrapping, e.flipY = !1, e.minFilter = P.LinearMipmapLinearFilter, e.magFilter = P.LinearFilter, e.generateMipmaps = !0, e.needsUpdate = !0, e;
 }
-var Jo = class {
+var Js = class {
 	static {
 		this.type = "texture";
 	}
-	#e = new N.TextureLoader();
+	#e = new P.TextureLoader();
 	async load(e, t) {
 		let n = Array.isArray(e) ? e : [e], r = null;
 		for (let e of n) try {
-			return qo(await this.#e.loadAsync(e));
+			return qs(await this.#e.loadAsync(e));
 		} catch (n) {
-			r = new Go(`Failed to load texture: ${e}`, {
+			r = new Gs(`Failed to load texture: ${e}`, {
 				entry: t,
 				event: n,
 				phase: "network-error",
 				src: e
 			});
 		}
-		throw r ?? new Go(`No texture sources for entry ${t?.id ?? "?"}`, {
+		throw r ?? new Gs(`No texture sources for entry ${t?.id ?? "?"}`, {
 			entry: t,
 			phase: "network-error",
 			src: e
 		});
 	}
-}, Yo = "manifest.json";
-function Xo(e) {
+}, Ys = "manifest.json";
+function Xs(e) {
 	let t = [], n = (e) => {
 		for (let r of e) r.type === "group" ? n(r.children) : r.type === "image" && t.push(r);
 	};
 	return n(e.nodes), t;
 }
-function Zo(e) {
+function Zs(e) {
 	switch (e.slice(e.lastIndexOf(".") + 1).toLowerCase()) {
 		case "jpg":
 		case "jpeg": return "image/jpeg";
@@ -3767,11 +4405,11 @@ function Zo(e) {
 		default: return "image/png";
 	}
 }
-function Qo(e, t) {
+function Qs(e, t) {
 	let n = e.slice();
 	return URL.createObjectURL(new Blob([n], { type: t }));
 }
-async function $o(e) {
+async function $s(e) {
 	if (typeof e == "string") {
 		let t = await fetch(e);
 		if (!t.ok) throw Error(`Could not fetch zip bundle (${t.status} ${t.statusText}).`);
@@ -3779,39 +4417,39 @@ async function $o(e) {
 	}
 	return e instanceof Uint8Array ? e : e instanceof ArrayBuffer ? new Uint8Array(e) : new Uint8Array(await e.arrayBuffer());
 }
-async function es(e) {
+async function ec(e) {
 	let t = e.slice(), n = new Blob([t]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
 	return new Uint8Array(await new Response(n).arrayBuffer());
 }
-var ts = 101010256, ns = 33639248, rs = 67324752, is = 22, as = 65535;
-function os(e) {
-	let t = Math.max(0, e.byteLength - is - as);
-	for (let n = e.byteLength - is; n >= t; --n) if (e.getUint32(n, !0) === ts) return n;
+var tc = 101010256, nc = 33639248, rc = 67324752, ic = 22, ac = 65535;
+function oc(e) {
+	let t = Math.max(0, e.byteLength - ic - ac);
+	for (let n = e.byteLength - ic; n >= t; --n) if (e.getUint32(n, !0) === tc) return n;
 	return -1;
 }
-async function ss(e) {
-	let t = new DataView(e.buffer, e.byteOffset, e.byteLength), n = os(t);
+async function sc(e) {
+	let t = new DataView(e.buffer, e.byteOffset, e.byteLength), n = oc(t);
 	if (n < 0) throw Error("Invalid zip bundle: end-of-central-directory record not found.");
 	let r = t.getUint16(n + 10, !0), i = t.getUint32(n + 16, !0), a = new TextDecoder(), o = [];
 	for (let n = 0; n < r; n += 1) {
-		if (t.getUint32(i, !0) !== ns) throw Error("Invalid zip bundle: malformed central directory.");
+		if (t.getUint32(i, !0) !== nc) throw Error("Invalid zip bundle: malformed central directory.");
 		let n = t.getUint16(i + 10, !0), r = t.getUint32(i + 20, !0), s = t.getUint16(i + 28, !0), c = t.getUint16(i + 30, !0), l = t.getUint16(i + 32, !0), u = t.getUint32(i + 42, !0), d = a.decode(e.subarray(i + 46, i + 46 + s));
-		if (t.getUint32(u, !0) !== rs) throw Error(`Invalid zip bundle: bad local header for "${d}".`);
+		if (t.getUint32(u, !0) !== rc) throw Error(`Invalid zip bundle: bad local header for "${d}".`);
 		let f = t.getUint16(u + 26, !0), p = t.getUint16(u + 28, !0), m = u + 30 + f + p, h = e.subarray(m, m + r);
 		if (n === 0) o.push(Promise.resolve([d, h]));
-		else if (n === 8) o.push(es(h).then((e) => [d, e]));
+		else if (n === 8) o.push(ec(h).then((e) => [d, e]));
 		else throw Error(`Unsupported zip compression method ${n} for "${d}".`);
 		i += 46 + s + c + l;
 	}
 	return Object.fromEntries(await Promise.all(o));
 }
-async function cs(e, t = {}) {
-	let n = t.toAssetUrl ?? Qo, r = await ss(await $o(e)), i = r[Yo];
-	if (!i) throw Error(`Zip bundle is missing ${Yo}.`);
-	let a = JSON.parse(new TextDecoder().decode(i)), o = mt(a), s = a.assets ?? {}, c = /* @__PURE__ */ new Map(), l = [];
+async function cc(e, t = {}) {
+	let n = t.toAssetUrl ?? Qs, r = await sc(await $s(e)), i = r[Ys];
+	if (!i) throw Error(`Zip bundle is missing ${Ys}.`);
+	let a = JSON.parse(new TextDecoder().decode(i)), o = bt(a), s = a.assets ?? {}, c = /* @__PURE__ */ new Map(), l = [];
 	for (let [e, t] of Object.entries(r)) {
-		if (e === Yo) continue;
-		let r = n(t, s[e]?.mimeType ?? Zo(e), e);
+		if (e === Ys) continue;
+		let r = n(t, s[e]?.mimeType ?? Zs(e), e);
 		c.set(e, r), l.push(r);
 	}
 	return {
@@ -3823,24 +4461,24 @@ async function cs(e, t = {}) {
 		}
 	};
 }
-async function ls(e) {
-	let t = await fetch(new URL(Yo, e).href);
-	if (!t.ok) throw Error(`Could not load ${Yo} (${t.status}).`);
+async function lc(e) {
+	let t = await fetch(new URL(Ys, e).href);
+	if (!t.ok) throw Error(`Could not load ${Ys} (${t.status}).`);
 	return {
-		manifest: mt(await t.json()),
+		manifest: bt(await t.json()),
 		resolveAssetUrl: (t) => new URL(t, e).href,
 		dispose: () => {}
 	};
 }
-async function us(e, t) {
+async function uc(e, t) {
 	let n = t.split("/").filter(Boolean), r = e;
 	for (let e = 0; e < n.length - 1; e += 1) r = await r.getDirectoryHandle(n[e]);
 	let i = await r.getFileHandle(n[n.length - 1]);
 	return URL.createObjectURL(await i.getFile());
 }
-async function ds(e) {
-	let t = await (await e.getFileHandle(Yo)).getFile(), n = mt(JSON.parse(await t.text())), r = /* @__PURE__ */ new Map();
-	for (let t of Xo(n)) t.params.src && r.set(t.params.src, await us(e, t.params.src));
+async function dc(e) {
+	let t = await (await e.getFileHandle(Ys)).getFile(), n = bt(JSON.parse(await t.text())), r = /* @__PURE__ */ new Map();
+	for (let t of Xs(n)) t.params.src && r.set(t.params.src, await uc(e, t.params.src));
 	return {
 		manifest: n,
 		resolveAssetUrl: (e) => r.get(e) ?? e,
@@ -3850,9 +4488,9 @@ async function ds(e) {
 		}
 	};
 }
-async function fs(e) {
+async function fc(e) {
 	let t = structuredClone(e.manifest);
-	for (let n of Xo(t)) {
+	for (let n of Xs(t)) {
 		if (!n.params.src) continue;
 		let t = await (await fetch(e.resolveAssetUrl(n.params.src))).blob(), r = await createImageBitmap(t), i = document.createElement("canvas");
 		i.width = r.width, i.height = r.height;
@@ -3867,15 +4505,15 @@ async function fs(e) {
 }
 //#endregion
 //#region src/loader/skybox-bundle.ts
-function ps() {
-	let e = new Ko();
-	return e.register(Jo.type, Jo), e;
+function pc() {
+	let e = new Ks();
+	return e.register(Js.type, Js), e;
 }
-async function ms(e, t = {}) {
-	let n = t.loader ?? ps(), r = Xo(e.manifest).filter((e) => e.enabled && e.params.src), i = r.map((t) => ({
+async function mc(e, t = {}) {
+	let n = t.loader ?? pc(), r = Xs(e.manifest).filter((e) => e.enabled && e.params.src), i = r.map((t) => ({
 		id: t.id,
 		src: e.resolveAssetUrl(t.params.src),
-		type: Jo.type
+		type: Js.type
 	})), a = t.onProgress ? n.onProgress(t.onProgress) : null;
 	try {
 		await n.load(i);
@@ -3885,15 +4523,15 @@ async function ms(e, t = {}) {
 	let o = /* @__PURE__ */ new Map();
 	return await Promise.all(r.map(async (e) => {
 		try {
-			o.set(e.id, await n.loadAsset(Jo.type, e.id));
+			o.set(e.id, await n.loadAsset(Js.type, e.id));
 		} catch {}
 	})), o;
 }
-function hs(e) {
+function hc(e) {
 	return typeof e == "object" && !!e && "manifest" in e && typeof e.resolveAssetUrl == "function";
 }
-async function gs(e, t = {}) {
-	let { onProgress: n, ...r } = t, i = !hs(e), a = hs(e) ? e : await cs(e, r), o = ps(), s = await ms(a, {
+async function gc(e, t = {}) {
+	let { onProgress: n, ...r } = t, i = !hc(e), a = hc(e) ? e : await cc(e, r), o = pc(), s = await mc(a, {
 		loader: o,
 		onProgress: n
 	});
@@ -3908,4 +4546,4 @@ async function gs(e, t = {}) {
 	};
 }
 //#endregion
-export { Lr as DEFAULT_BAKE_WIDTH, ot as DEFAULT_MOON_SPRITE_ANGULAR_SIZE, Vt as DEFAULT_SKYBOX_CLOUDS_PARAMS, Qn as DEFAULT_SPOT_BASE_ANGULAR_RADIUS, Ht as FULL_MOON_SKYBOX_CLOUDS_PARAMS, Fe as IMAGE_PLACEMENT_ELEVATION_LIMIT, Ko as Loader, Go as LoaderAssetError, at as MOON_RESOLUTION_MAX, it as MOON_RESOLUTION_MIN, st as MOON_STYLE_EXPOSURE, No as MoonGpuBakeService, zo as Skybox, Uo as SkyboxGpuBakeService, Jo as TextureLoaderExtension, Jr as bakeSkyboxImageData, c as blendChannel, O as clamp, Ut as cloneSkyboxCloudsParams, lt as cloneSkyboxMoonParams, Xo as collectImageLayers, s as compositeBlendChannel, b as compositeOver, qo as configureSkyboxImageTexture, Je as createAngularDecalPlacement, Hr as createBakeCacheKey, ki as createBakedSkyboxTexture, Wt as createDefaultSkyboxCloudsParams, ct as createDefaultSkyboxMoonParams, tr as createDefaultSpotParams, qe as createImagePlacementTangents, jo as createMoonBakeKey, Po as createMoonGpuBakeService, gt as createSkyboxGeometry, Wo as createSkyboxGpuBakeService, vt as createSkyboxWireGeometry, Ze as directionFromPosition, Ir as evaluateSkyboxDirection, j as getLayerRuntimeAdapter, D as getLayerRuntimeAdapters, Ur as invalidateBakeCache, k as isRegisteredLayerType, x as linearChannelToSrgb, m as linearRgbToSrgbBytes, ds as loadBundleFromDirectory, ls as loadBundleFromUrl, cs as loadBundleFromZip, gs as loadSkyboxBundle, ms as loadSkyboxImageTextures, mt as migrateManifestToV2, Ye as normalizeImagePlacement, ut as normalizeSkyboxMoonParams, nr as normalizeSpotParams, K as normalizeVector, e as parseHexColor, Qe as placementFromPosition, nt as placementFromRotation, et as placementFromScale, Xe as positionFromPlacement, rr as positionFromSpot, rt as projectDirectionToImageUv, ar as radiusScaleFromSpot, w as registerLayerRuntimeAdapter, fs as rehydrateImagePixels, Vr as resolveBakeOptions, pt as resolveCloudLightReferences, Ao as resolveMoonBakeResolution, tt as rotationFromPlacement, $e as scaleFromPlacement, sr as spotContainsDirection, ir as spotFromPosition, or as spotFromRadiusScale, C as srgbChannelToLinear };
+export { Ri as DEFAULT_BAKE_WIDTH, ct as DEFAULT_MOON_SPRITE_ANGULAR_SIZE, qt as DEFAULT_SKYBOX_CLOUDS_PARAMS, dr as DEFAULT_SPOT_BASE_ANGULAR_RADIUS, zr as DEFAULT_SUN_BASE_ANGULAR_RADIUS, Jt as FULL_MOON_SKYBOX_CLOUDS_PARAMS, Re as IMAGE_PLACEMENT_ELEVATION_LIMIT, Ks as Loader, Gs as LoaderAssetError, nr as MOON_LIGHT_INTENSITY_SCALE_MAX, st as MOON_RESOLUTION_MAX, ot as MOON_RESOLUTION_MIN, lt as MOON_STYLE_EXPOSURE, Ns as MoonGpuBakeService, Zr as SUN_LIGHT_INTENSITY_SCALE_MAX, zs as Skybox, Us as SkyboxGpuBakeService, Js as TextureLoaderExtension, Yi as bakeSkyboxImageData, c as blendChannel, k as clamp, Yt as cloneSkyboxCloudsParams, dt as cloneSkyboxMoonParams, Xs as collectImageLayers, s as compositeBlendChannel, b as compositeOver, rr as computeMoonLightSource, Qr as computeSunEclipseCoverage, ei as computeSunEclipseGeometry, ni as computeSunLightSource, qs as configureSkyboxImageTexture, Ze as createAngularDecalPlacement, Ui as createBakeCacheKey, Aa as createBakedSkyboxTexture, Xt as createDefaultSkyboxCloudsParams, ut as createDefaultSkyboxMoonParams, mr as createDefaultSpotParams, Ur as createDefaultSunParams, Xe as createImagePlacementTangents, js as createMoonBakeKey, Ps as createMoonGpuBakeService, St as createSkyboxGeometry, Ws as createSkyboxGpuBakeService, wt as createSkyboxWireGeometry, er as deriveMoonFrameLight, $e as directionFromPosition, Li as evaluateSkyboxDirection, M as getLayerRuntimeAdapter, O as getLayerRuntimeAdapters, Wi as invalidateBakeCache, A as isRegisteredLayerType, x as linearChannelToSrgb, m as linearRgbToSrgbBytes, dc as loadBundleFromDirectory, lc as loadBundleFromUrl, cc as loadBundleFromZip, gc as loadSkyboxBundle, mc as loadSkyboxImageTextures, bt as migrateManifestToV2, Qn as moonPhaseBrightness, K as normalizeImagePlacement, ft as normalizeSkyboxMoonParams, hr as normalizeSpotParams, Wr as normalizeSunParams, G as normalizeVector, e as parseHexColor, et as placementFromPosition, it as placementFromRotation, nt as placementFromScale, Qe as positionFromPlacement, gr as positionFromSpot, Gr as positionFromSun, at as projectDirectionToImageUv, vr as radiusScaleFromSpot, qr as radiusScaleFromSun, w as registerLayerRuntimeAdapter, fc as rehydrateImagePixels, Hi as resolveBakeOptions, vt as resolveCloudLightReferences, As as resolveMoonBakeResolution, rt as rotationFromPlacement, tt as scaleFromPlacement, br as spotContainsDirection, _r as spotFromPosition, yr as spotFromRadiusScale, C as srgbChannelToLinear, Yr as sunContainsDirection, Kr as sunFromPosition, Jr as sunFromRadiusScale };

@@ -18,6 +18,10 @@ export declare class MoonBaker {
      * Phase is the sun vector — the realistic pipeline has no crescent mask anywhere.
      * `phaseT` is the same phase as an illuminated fraction, which the cartoon
      * pipeline's drawn crescent needs since it works in disc space.
+     *
+     * With dynamic lighting (a linked light layer) the sun vector comes from
+     * the actual geometry between the two layers instead of the phase slider —
+     * a moon transiting its light source shows its night side automatically.
      */
     private setSun;
     /** Push params into the uniform nodes. Cheap — no shader recompile. */

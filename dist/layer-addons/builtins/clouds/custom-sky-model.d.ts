@@ -70,6 +70,12 @@ declare function createLightUniforms(defaults: LightDefaults): {
     intensity: import("three/webgpu").UniformNode<"float", number>;
     tint: import("three/webgpu").UniformNode<"color", Color>;
     showDisc: import("three/webgpu").UniformNode<"float", number>;
+    /**
+     * Apparent angular radius of the source in radians. 0 = point light (the
+     * legacy path, bit-identical). A linked source with real extent (a moon
+     * layer) widens the cloud forward-scatter lobe by this much.
+     */
+    angularRadius: import("three/webgpu").UniformNode<"float", number>;
 };
 export type LightUniforms = ReturnType<typeof createLightUniforms>;
 interface CloudLayerDefaults {
@@ -174,6 +180,12 @@ export declare function createCustomSkyModel(fieldTexture: Texture, inputs?: Cus
             intensity: import("three/webgpu").UniformNode<"float", number>;
             tint: import("three/webgpu").UniformNode<"color", Color>;
             showDisc: import("three/webgpu").UniformNode<"float", number>;
+            /**
+             * Apparent angular radius of the source in radians. 0 = point light (the
+             * legacy path, bit-identical). A linked source with real extent (a moon
+             * layer) widens the cloud forward-scatter lobe by this much.
+             */
+            angularRadius: import("three/webgpu").UniformNode<"float", number>;
         };
         /**
          * Real moonlight is reflected sunlight and physically a touch *warmer*
@@ -189,6 +201,12 @@ export declare function createCustomSkyModel(fieldTexture: Texture, inputs?: Cus
             intensity: import("three/webgpu").UniformNode<"float", number>;
             tint: import("three/webgpu").UniformNode<"color", Color>;
             showDisc: import("three/webgpu").UniformNode<"float", number>;
+            /**
+             * Apparent angular radius of the source in radians. 0 = point light (the
+             * legacy path, bit-identical). A linked source with real extent (a moon
+             * layer) widens the cloud forward-scatter lobe by this much.
+             */
+            angularRadius: import("three/webgpu").UniformNode<"float", number>;
         };
         /**
          * Mie phase asymmetry, in the chapter's negative convention (it measures
@@ -277,6 +295,12 @@ export declare function createCustomSkyMesh(fieldTexture: Texture): {
             intensity: import("three/webgpu").UniformNode<"float", number>;
             tint: import("three/webgpu").UniformNode<"color", Color>;
             showDisc: import("three/webgpu").UniformNode<"float", number>;
+            /**
+             * Apparent angular radius of the source in radians. 0 = point light (the
+             * legacy path, bit-identical). A linked source with real extent (a moon
+             * layer) widens the cloud forward-scatter lobe by this much.
+             */
+            angularRadius: import("three/webgpu").UniformNode<"float", number>;
         };
         /**
          * Real moonlight is reflected sunlight and physically a touch *warmer*
@@ -292,6 +316,12 @@ export declare function createCustomSkyMesh(fieldTexture: Texture): {
             intensity: import("three/webgpu").UniformNode<"float", number>;
             tint: import("three/webgpu").UniformNode<"color", Color>;
             showDisc: import("three/webgpu").UniformNode<"float", number>;
+            /**
+             * Apparent angular radius of the source in radians. 0 = point light (the
+             * legacy path, bit-identical). A linked source with real extent (a moon
+             * layer) widens the cloud forward-scatter lobe by this much.
+             */
+            angularRadius: import("three/webgpu").UniformNode<"float", number>;
         };
         /**
          * Mie phase asymmetry, in the chapter's negative convention (it measures

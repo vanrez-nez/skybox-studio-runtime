@@ -1,6 +1,6 @@
 export type SkyboxCompositionMode = "alpha-over";
 export type SkyboxCompositionOrder = "bottom-to-top";
-export type SkyboxEffectType = "clouds" | "field-gradient" | "gradient" | "image" | "moon" | "spot" | "starfield";
+export type SkyboxEffectType = "clouds" | "field-gradient" | "gradient" | "image" | "moon" | "spot" | "starfield" | "sun";
 export type SkyboxLayerBlendMode = "normal" | "darken" | "multiply" | "color-burn" | "lighten" | "screen" | "color-dodge" | "overlay" | "soft-light" | "hard-light" | "difference" | "exclusion";
 export type SkyboxGradientMode = "linear";
 export type SkyboxFieldGradientMode = "gaussian" | "inverse-distance";
@@ -65,6 +65,15 @@ export type SkyboxMoonParams = {
     placement: SkyboxImagePlacement;
     resolutionMode: SkyboxMoonResolutionMode;
     photometryModel: SkyboxMoonPhotometryModel;
+    /**
+     * Id of the layer that lights this moon (dynamic lighting). When set, the
+     * bake's sun direction and the photometric phase derive from the actual
+     * geometry between the two layers — a moon transiting a sun shows its
+     * night side automatically. `phase`/`sunTilt` are ignored while linked.
+     */
+    lightLayerId: string | null;
+    /** Resolution output from the light layer's descriptor; never user-edited. */
+    resolvedLightDirection?: [number, number, number];
     phase: number;
     sunTilt: number;
     bodyRotation: number;
@@ -76,6 +85,12 @@ export type SkyboxMoonParams = {
     regolith: number;
     rays: number;
     exposure: number;
+    /**
+     * Artistic width of the realistic terminator's light→dark transition,
+     * 0..1. 0 = the physical Hapke + cast-shadow look, bit-identical to the
+     * pre-softness bake.
+     */
+    shadowSoftness: number;
     style: SkyboxMoonStyle;
     cartoonLightIntensity: number;
     cartoonFill: number;
@@ -119,6 +134,32 @@ export type SkyboxSpotParams = {
     haloStrength: number;
     lightColor: string;
     stops: SkyboxGradientStop[];
+};
+export type SkyboxSunParams = {
+    angularRadius: number;
+    /** Aureole reach, in multiples of the photosphere radius. */
+    aureoleReach: number;
+    /** Aureole (scattered light) strength — the reference's glare control. */
+    aureoleStrength: number;
+    baseAngularRadius: number;
+    centerDirection: [number, number, number];
+    /** Tilt of the solar axis sorting plumes (poles) vs streamers (equator). */
+    coronaAxis: number;
+    /** exp2 gain lifting the corona out of its physical 1e-6 range. */
+    coronaGain: number;
+    /** Noise seed for the corona's streamer population. */
+    coronaSeed: number;
+    /** 0 = smooth Baumbach profile, 1 = fully structured streamers/plumes. */
+    coronaStructure: number;
+    /** exp2 exposure applied to the whole layer before tone mapping. */
+    exposure: number;
+    /**
+     * Id of the layer whose disc occludes this sun (an eclipse). Resolved
+     * through the occluder's LayerLightSourceDescriptor — no per-type coupling.
+     */
+    occluderLayerId: string | null;
+    resolvedOccluderAngularRadius?: number;
+    resolvedOccluderDirection?: [number, number, number];
 };
 export type SkyboxStarfieldStarsParams = {
     uBright: number;
@@ -192,6 +233,9 @@ export type SkyboxCloudLightParams = {
     disc: boolean;
     intensity: number;
     tint: string;
+    resolvedAngularRadius?: number;
+    resolvedIntensityScale?: number;
+    resolvedSourceDisc?: boolean;
 };
 export type SkyboxCloudsParams = {
     cloudHigh: SkyboxCloudLayerParams;
@@ -274,7 +318,16 @@ export type SkyboxStarfieldLayer = {
     params: SkyboxStarfieldParams;
     type: "starfield";
 };
-export type SkyboxManifestLayer = SkyboxCloudsLayer | SkyboxGradientLayer | SkyboxFieldGradientLayer | SkyboxImageLayer | SkyboxMoonLayer | SkyboxSpotLayer | SkyboxStarfieldLayer;
+export type SkyboxSunLayer = {
+    blendMode: SkyboxLayerBlendMode;
+    enabled: boolean;
+    id: string;
+    name: string;
+    opacity: number;
+    params: SkyboxSunParams;
+    type: "sun";
+};
+export type SkyboxManifestLayer = SkyboxCloudsLayer | SkyboxGradientLayer | SkyboxFieldGradientLayer | SkyboxImageLayer | SkyboxMoonLayer | SkyboxSpotLayer | SkyboxStarfieldLayer | SkyboxSunLayer;
 export type SkyboxManifestGroup = {
     blendMode: SkyboxLayerBlendMode;
     children: SkyboxManifestNode[];
@@ -347,9 +400,17 @@ export type SkyboxManifest = SkyboxManifestV1 | SkyboxManifestV2;
 export type SkyboxRenderMode = "auto" | "live-webgpu" | "live-webgl" | "baked-texture";
 export declare const DEFAULT_SKYBOX_GEOMETRY: SkyboxGeometryOptions;
 /**
- * Resolves Clouds light links without importing editor state. Image/Spot
- * appearance never leaks into the sky model; only their direction is copied.
- * Invalid links are cleared while the last stored direction is retained.
+ * Resolves cross-layer light links without importing editor state. Three
+ * ordered phases — moon dynamic lighting, then sun eclipse occluders, then
+ * Clouds lights — so the cascade sun → moon (illumination) and
+ * moon → sun → clouds (occlusion/dimming) settles in a single call. Links
+ * are resolved through the registered adapter's `getLightSource` capability,
+ * so the resolver has no per-type knowledge. Source appearance (tint) never
+ * leaks into the sky model. Links to a missing layer or to a layer that is
+ * not a light source are cleared while the last stored direction is
+ * retained; links to an UNREGISTERED type are preserved verbatim (fail-soft
+ * for standalone consumers importing the manifest without the builtins
+ * barrel).
  */
 export declare function resolveCloudLightReferences(manifest: SkyboxManifestV2): SkyboxManifestV2;
 export declare function migrateManifestToV2(manifest: SkyboxManifest): SkyboxManifestV2;

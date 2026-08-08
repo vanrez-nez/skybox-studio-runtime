@@ -27,5 +27,13 @@ export declare function evaluateHapkeReflectance({ cosPhase, material, mu, mu0, 
     mu0: number;
 }): number;
 export declare const HAPKE_ALL_AREA_FULL_MOON_REFERENCE: number;
+/**
+ * Artistic terminator-softness remap of the Hapke incidence cosine: blends
+ * N·L toward its smooth-max with width 0.4·softness, letting light decay
+ * smoothly past the geometric terminator instead of cutting at N·L = 0.
+ * EXACT identity at softness = 0 (`x + 0·y = x`) — the GPU twin in baker.ts
+ * pass C relies on the same algebra for its bit-identical default.
+ */
+export declare function softTerminatorMu0(ndl: number, softness: number): number;
 /** Lambertian disk phase, 1 at full Earth and 0 at new Earth. */
 export declare function lambertSpherePhase(phaseRadians: number): number;

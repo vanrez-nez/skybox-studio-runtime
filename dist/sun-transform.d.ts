@@ -1,0 +1,10 @@
+import type { SkyboxSunParams } from "./manifest";
+import { type Point2, type VectorTuple } from "./image-placement-transform";
+export declare const DEFAULT_SUN_BASE_ANGULAR_RADIUS: number;
+export declare function createDefaultSunParams(): SkyboxSunParams;
+export declare function normalizeSunParams(rawParams: unknown): SkyboxSunParams;
+export declare function positionFromSun(params: SkyboxSunParams): Point2;
+export declare function sunFromPosition(params: SkyboxSunParams, position: Point2): SkyboxSunParams;
+export declare function radiusScaleFromSun(params: SkyboxSunParams): number;
+export declare function sunFromRadiusScale(params: SkyboxSunParams, radiusScale: number): SkyboxSunParams;
+export declare function sunContainsDirection(direction: VectorTuple, params: SkyboxSunParams): boolean;
