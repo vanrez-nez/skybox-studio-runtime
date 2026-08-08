@@ -2,9 +2,19 @@ import {
   clamp,
   hashString,
   linearRgbToSrgbBytes,
+  numberValue,
   type Rgb,
   type Rgba,
 } from "./math";
+// Coverage + texture sizing live in the core so the static-sky bake can share them without pulling
+// this chunk in. The starfield-flavoured names below are kept as re-exports for existing consumers.
+import {
+  DEFAULT_SKYBOX_COVERAGE,
+  normalizeSkyboxClip,
+  normalizeSkyboxCoverage,
+  type SkyboxCoverage,
+} from "./skybox/coverage";
+import { alignTexels, estimateTextureBytes } from "./skybox/texture-budget";
 import type {
   SkyboxFieldGradientAnchor,
   SkyboxFieldGradientParams,
@@ -114,12 +124,7 @@ export const DEFAULT_STARFIELD_NEBULA_FIELD: SkyboxFieldGradientParams = {
   power: 2,
 };
 
-export const DEFAULT_STARFIELD_CLIP: SkyboxStarfieldClipParams = {
-  altitudeCenterDeg: 0,
-  altitudeSpanDeg: 180,
-  azimuthCenterDeg: 0,
-  azimuthSpanDeg: 360,
-};
+export const DEFAULT_STARFIELD_CLIP: SkyboxStarfieldClipParams = DEFAULT_SKYBOX_COVERAGE;
 
 export const DEFAULT_STARFIELD_PARAMS: SkyboxStarfieldParams = {
   clip: DEFAULT_STARFIELD_CLIP,
@@ -135,15 +140,7 @@ export type StarfieldBakeData = {
   width: number;
 };
 
-export type StarfieldCoverage = {
-  altitudeSpanRad: number;
-  azimuthSpanRad: number;
-  config: SkyboxStarfieldClipParams;
-  fraction: number;
-  uvMin: { x: number; y: number };
-  uvSize: { x: number; y: number };
-  wrapsHorizontally: boolean;
-};
+export type StarfieldCoverage = SkyboxCoverage;
 
 export type StarfieldPatchDescriptor = {
   hasBottomNeighbor: boolean;
@@ -254,10 +251,6 @@ type CatalogStar = {
 
 const starCatalogCache = new Map<string, CatalogStar[]>();
 
-function numberValue(value: unknown, fallback: number, min = -Infinity, max = Infinity) {
-  return clamp(Number.isFinite(Number(value)) ? Number(value) : fallback, min, max);
-}
-
 export function normalizeStarfieldQuality(value: unknown): SkyboxStarfieldQuality {
   if (value === "high") {
     return "high";
@@ -360,59 +353,12 @@ export function sourceUvFromDirection(direction: Rgb) {
   return { u, v, x: u, y: v };
 }
 
-function normalizeStarfieldClip(raw: Partial<SkyboxStarfieldClipParams> = {}): SkyboxStarfieldClipParams {
-  const azimuthCenterDeg = Number(raw.azimuthCenterDeg) || 0;
-  const azimuthSpanDeg = numberValue(raw.azimuthSpanDeg, DEFAULT_STARFIELD_CLIP.azimuthSpanDeg, 1, 360);
-  const altitudeSpanDeg = numberValue(raw.altitudeSpanDeg, DEFAULT_STARFIELD_CLIP.altitudeSpanDeg, 1, 180);
-  const altitudeCenterLimit = Math.max(0, 90 - altitudeSpanDeg * 0.5);
-  const altitudeCenterDeg = numberValue(
-    raw.altitudeCenterDeg,
-    DEFAULT_STARFIELD_CLIP.altitudeCenterDeg,
-    -altitudeCenterLimit,
-    altitudeCenterLimit
-  );
+const normalizeStarfieldClip = normalizeSkyboxClip;
 
-  return {
-    altitudeCenterDeg,
-    altitudeSpanDeg,
-    azimuthCenterDeg,
-    azimuthSpanDeg,
-  };
-}
-
-export function normalizeStarfieldCoverage(raw?: Partial<SkyboxStarfieldClipParams>): StarfieldCoverage {
-  const config = normalizeStarfieldClip(raw);
-  const altitudeMax = config.altitudeCenterDeg + config.altitudeSpanDeg * 0.5;
-  const altitudeMin = config.altitudeCenterDeg - config.altitudeSpanDeg * 0.5;
-  const wrapsHorizontally = config.azimuthSpanDeg >= 359.999;
-  const uMin = wrapsHorizontally
-    ? 0
-    : 0.5 + (config.azimuthCenterDeg - config.azimuthSpanDeg * 0.5) / 360;
-  const uSize = wrapsHorizontally ? 1 : config.azimuthSpanDeg / 360;
-  const vMin = (90 - altitudeMax) / 180;
-  const vSize = (altitudeMax - altitudeMin) / 180;
-
-  return {
-    altitudeSpanRad: vSize * Math.PI,
-    azimuthSpanRad: uSize * TWO_PI,
-    config,
-    fraction: Math.max(0.0001, uSize * vSize),
-    uvMin: { x: uMin, y: vMin },
-    uvSize: { x: uSize, y: vSize },
-    wrapsHorizontally,
-  };
-}
-
-function alignTexels(value: number, alignment = PATCH_SIZE_ALIGNMENT) {
-  return Math.max(alignment, Math.ceil(Math.max(1, value) / alignment) * alignment);
-}
+export const normalizeStarfieldCoverage = normalizeSkyboxCoverage;
 
 function clampContentSize(value: number, maxContentSize: number) {
-  return Math.max(1, Math.min(maxContentSize, alignTexels(value)));
-}
-
-function estimateTextureBytes(width: number, height: number, bytesPerPixel: number) {
-  return Math.max(0, Math.round(width) * Math.round(height) * bytesPerPixel);
+  return Math.max(1, Math.min(maxContentSize, alignTexels(value, PATCH_SIZE_ALIGNMENT)));
 }
 
 type CandidateMemoryArgs = {

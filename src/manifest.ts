@@ -475,6 +475,23 @@ export type SkyboxManifestV1 = {
   version: 1;
 };
 
+/** Quality tier for the static bake. Each tier is a MEMORY BUDGET, not a resolution. */
+export type SkyboxStaticBakeQuality = "low" | "medium" | "high";
+
+/**
+ * Authored static-bake settings. Coverage belongs here (the sky's author knows which band is ever
+ * visible — e.g. terrain hides everything below the horizon), whereas the quality tier is a
+ * per-device runtime decision and lives on the `Skybox` instance instead.
+ */
+export type SkyboxStaticBakeParams = {
+  /** Band of the sphere worth baking. Same shape as a starfield clip. Defaults to the full sphere. */
+  coverage?: SkyboxStarfieldClipParams;
+  /** Bake into a linear half-float target — kills 8-bit banding at twice the bytes per texel. */
+  hdr?: boolean;
+  /** Author's suggested tier. A host may override it per device. */
+  quality?: SkyboxStaticBakeQuality;
+};
+
 export type SkyboxManifestV2 = {
   composition: {
     mode: SkyboxCompositionMode;
@@ -482,12 +499,36 @@ export type SkyboxManifestV2 = {
   };
   geometry?: SkyboxGeometryOptions;
   nodes: SkyboxManifestNode[];
+  staticBake?: SkyboxStaticBakeParams;
   version: 2;
 };
 
 export type SkyboxManifest = SkyboxManifestV1 | SkyboxManifestV2;
 
-export type SkyboxRenderMode = "auto" | "live-webgpu" | "live-webgl" | "baked-texture";
+/**
+ * How the sky is rendered.
+ *
+ * - `dynamic` — the live layer composition. Animated layers are driven by `Skybox.update(t)`.
+ * - `static` — the whole composition is GPU-baked once into an equirect texture and the dome
+ *   becomes a near-free sampler. Nothing touches the skybox per frame.
+ *
+ * The remaining values are legacy aliases kept so existing callers keep compiling:
+ * `auto`/`live-webgpu`/`live-webgl` resolve to `dynamic`, `baked-texture` to `static`.
+ */
+export type SkyboxRenderMode =
+  | "dynamic"
+  | "static"
+  /** @deprecated use `dynamic` */
+  | "auto"
+  /** @deprecated use `dynamic` */
+  | "live-webgpu"
+  /** @deprecated use `dynamic` */
+  | "live-webgl"
+  /** @deprecated use `static` */
+  | "baked-texture";
+
+/** `SkyboxRenderMode` after the legacy aliases collapse — what the runtime actually branches on. */
+export type SkyboxResolvedRenderMode = "dynamic" | "static";
 
 export const DEFAULT_SKYBOX_GEOMETRY: SkyboxGeometryOptions = { type: "box" };
 

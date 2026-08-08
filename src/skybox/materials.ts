@@ -21,6 +21,20 @@ import {
 
 import { bakeSkyboxImageData } from "../baking/bake";
 import {
+  coverageEdgeFalloff,
+  coverageFullAxis,
+  coverageSampleUv,
+  coverageUvToDirection,
+  directionToEquirectUv,
+} from "./equirect-orientation";
+import {
+  isFullSkyboxCoverage,
+  normalizeSkyboxCoverage,
+  skyboxEquirectCoverageRect,
+  type SkyboxCoverage,
+  type SkyboxCoverageParams,
+} from "./coverage";
+import {
   composeNodesExpression,
   compositionNodeValues,
   createBindingMapFromLayers,
@@ -58,6 +72,7 @@ import type {
   SkyboxManifestNode,
   SkyboxManifestV2,
   SkyboxRenderMode,
+  SkyboxResolvedRenderMode,
 } from "../manifest";
 import { DEFAULT_SKYBOX_GEOMETRY } from "../manifest";
 import type { StarfieldGpuPatchTextureSet } from "../baking/starfield-gpu-bake";
@@ -577,32 +592,6 @@ export function createWebGpuMaterial(
   return material;
 }
 
-// Equirect is centered on -Z (the camera's default forward), with +X growing to the right of center
-// and +Y up. uv.x = 0.5 -> -Z, uv.x = 0.75 -> +X. This matches the image/spot placement longitude
-// (atan2(x, -z)) so the exported image is aligned with the editor's default view.
-const directionToEquirectUv = wgslFn(`
-  fn skyboxStudioDirectionToEquirectUv(direction: vec3<f32>) -> vec2<f32> {
-    let normalizedDirection = normalize(direction);
-    let longitude = atan2(normalizedDirection.x, -normalizedDirection.z);
-    let latitude = asin(clamp(normalizedDirection.y, -1.0, 1.0));
-
-    return vec2<f32>(longitude / 6.283185307179586 + 0.5, latitude / 3.141592653589793 + 0.5);
-  }
-`);
-
-// Exact inverse of `skyboxStudioDirectionToEquirectUv` above (and matches the CPU
-// `equirectUvToDirection`), so a baked equirect PNG round-trips with how the runtime samples
-// equirect textures. Note this is a DIFFERENT convention from starfield-gpu-bake's
-// `equirectDirectionNode` (which centers +Z and flips V), so it must not be reused here.
-const equirectUvToDirection = wgslFn(`
-  fn skyboxStudioEquirectUvToDirection(uv: vec2<f32>) -> vec3<f32> {
-    let lambda = (uv.x - 0.5) * 6.283185307179586;
-    let phi = (uv.y - 0.5) * 3.141592653589793;
-    let cosPhi = cos(phi);
-
-    return normalize(vec3<f32>(cosPhi * sin(lambda), sin(phi), -cosPhi * cos(lambda)));
-  }
-`);
 
 // Offscreen material for the single-pass equirect export bake. Renders a full-screen quad
 // (PlaneGeometry(2,2) + ortho camera) where each fragment's direction comes from the equirect
@@ -614,7 +603,7 @@ export function createWebGpuEquirectBakeMaterial(
   starfieldTextures: Map<string, THREE.Texture>,
   cloudFieldTextures: Map<string, THREE.Texture>,
   moonTextures: Map<string, THREE.Texture>,
-  options: { flipY?: boolean } = {}
+  options: { coverage?: SkyboxCoverageParams; flipY?: boolean } = {}
 ) {
   const material = new NodeMaterial();
 
@@ -625,11 +614,24 @@ export function createWebGpuEquirectBakeMaterial(
   // Derive equirect UV from the full-screen quad's local position (PlaneGeometry(2,2) → [-1,1]),
   // remapped to [0,1]. This mirrors the proven starfield bake; the `uv()` attribute does not sweep
   // the full quad reliably in this offscreen NodeMaterial setup.
+  //
+  // The quad spans the COVERAGE rect, not necessarily the whole sphere — a clipped bake fills its
+  // texture with just that band instead of baking the full sphere and cropping, which is the whole
+  // point of coverage. Full-sphere coverage (the default) is algebraically identical to before, so
+  // the EXR export and env-map paths are unchanged.
+  //
   // `flipY` pre-flips V for the EXR path: EXRExporter always flips scanlines (assuming WebGL
   // bottom-up readback), but our WebGPU readback is top-down — so we invert here to cancel it out.
+  const rect = skyboxEquirectCoverageRect(normalizeSkyboxCoverage(options.coverage));
   const baseUv = (positionGeometry.xy as any).mul(0.5).add(0.5);
-  const sampleUv = options.flipY ? vec2(baseUv.x, baseUv.y.oneMinus()) : baseUv;
-  const direction = normalize(equirectUvToDirection({ uv: sampleUv }) as any);
+  const direction = normalize(
+    coverageUvToDirection({
+      flipV: options.flipY ? 1 : 0,
+      quadUv: baseUv,
+      uvMin: vec2(rect.uvMin.x, rect.uvMin.y),
+      uvSize: vec2(rect.uvSize.x, rect.uvSize.y),
+    }) as any
+  );
   const { colorNode } = buildSkyboxComposition(
     manifest,
     direction,
@@ -647,7 +649,31 @@ export function createWebGpuEquirectBakeMaterial(
 }
 
 
-function createWebGpuBakedMaterial(texture: THREE.Texture) {
+/**
+ * The static-mode display material: one texture fetch per fragment against a pre-baked equirect.
+ *
+ * Built exactly like `createWebGpuMaterial` — same `z = w` vertexNode, same `skyboxViewDirectionNode`
+ * — so it differs from the proven live path only in its `colorNode`. It carries no updaters at all;
+ * that is the point of static mode.
+ *
+ * Note the UV is wrapped in `vec2(...)`. Every other consumer of a `wgslFn` call node in this file
+ * wraps its result, and the one place that did not (the old baked material, which passed the call
+ * node straight into `textureNode`) is the path that was reported rendering black.
+ *
+ * When `remainderTexture` is supplied the coverage band is cross-faded into a tiny full-sphere
+ * fallback at its edges, so looking outside the baked band shows real sky rather than a smear of
+ * clamped edge texels. With full-sphere coverage there is no remainder and no blend — a single
+ * fetch, no branch.
+ */
+export function createStaticSkyMaterial({
+  coverage,
+  remainderTexture,
+  texture,
+}: {
+  coverage: SkyboxCoverage;
+  remainderTexture: THREE.Texture | null;
+  texture: THREE.Texture;
+}) {
   const material = new NodeMaterial();
   const vertexNode = Fn(() => {
     const position = modelViewProjection as any;
@@ -661,8 +687,45 @@ function createWebGpuBakedMaterial(texture: THREE.Texture) {
   material.side = THREE.BackSide;
   material.depthTest = false;
   material.depthWrite = false;
+  material.fog = false;
   material.vertexNode = vertexNode as any;
-  material.colorNode = textureNode(texture, directionToEquirectUv({ direction }) as any) as any;
+
+  if (isFullSkyboxCoverage(coverage) || !remainderTexture) {
+    material.colorNode = textureNode(
+      texture,
+      vec2(directionToEquirectUv({ direction }) as any)
+    ) as any;
+
+    return material;
+  }
+
+  const falloff = coverageEdgeFalloff(coverage);
+  const fullAxis = coverageFullAxis(coverage);
+  // Same rect the bake used — in the skybox equirect convention, not the starfield one.
+  const rect = skyboxEquirectCoverageRect(coverage);
+  const sample = coverageSampleUv({
+    direction,
+    edgeFalloff: vec2(falloff.x, falloff.y),
+    fullAxis: vec2(fullAxis.x, fullAxis.y),
+    uvMin: vec2(rect.uvMin.x, rect.uvMin.y),
+    uvSize: vec2(rect.uvSize.x, rect.uvSize.y),
+  }) as any;
+  const banded = textureNode(texture, vec2(sample.x, sample.y));
+  const fallback = textureNode(
+    remainderTexture,
+    vec2(directionToEquirectUv({ direction }) as any)
+  );
+
+  // Blend written out explicitly rather than as `fallback.mix(banded, inside)`. The chained TSL
+  // `.mix()` on a texture node does NOT evaluate to `mix(fallback, banded, inside)` here — measured
+  // against a known-1 mask it composites roughly additively, so the blurry remainder was being laid
+  // OVER the whole sky (1.83x too bright) instead of masked out. Same family as the raw-`wgslFn`
+  // hazard noted above: keep node arithmetic explicit in this material.
+  const inside = sample.z;
+
+  material.colorNode = (banded as any)
+    .mul(inside)
+    .add((fallback as any).mul(inside.oneMinus())) as any;
 
   return material;
 }
@@ -701,17 +764,22 @@ export function createBakedSkyboxTexture(manifest: SkyboxManifest, options: Skyb
 }
 
 export function createBakedMaterialFromTexture(texture: THREE.Texture) {
-  return createWebGpuBakedMaterial(texture);
+  return createStaticSkyMaterial({
+    coverage: normalizeSkyboxCoverage(),
+    remainderTexture: null,
+    texture,
+  });
 }
 
-// WebGPU-only runtime: "auto"/"live-webgl" collapse to the WebGPU live path; "baked-texture" preserved.
-export function resolveRenderMode(mode: SkyboxRenderMode): Exclude<SkyboxRenderMode, "auto"> {
-  return mode === "baked-texture" ? "baked-texture" : "live-webgpu";
+// Collapse the legacy aliases: "auto"/"live-webgpu"/"live-webgl" are all the live WebGPU path
+// (this is a WebGPU-only runtime), and "baked-texture" is the old name for the static path.
+export function resolveRenderMode(mode: SkyboxRenderMode): SkyboxResolvedRenderMode {
+  return mode === "static" || mode === "baked-texture" ? "static" : "dynamic";
 }
 
 export function createMaterialTopologyKey(
   manifest: SkyboxManifestV2,
-  renderMode: Exclude<SkyboxRenderMode, "auto">,
+  renderMode: SkyboxResolvedRenderMode,
   editorPresentationEnabled: boolean
 ) {
   const nodeKey = (node: SkyboxManifestNode): unknown => {

@@ -773,4 +773,7 @@ registerLayerRuntimeAdapter({
   getTopologyKey: () => ({}),
   getLightSource: (params) => computeSunLightSource(params as SkyboxSunParams),
   consumesLightSources: true,
+  // `updateSunTime` is ungated — the corona seed drifts on every tick, so a sun layer is always
+  // animated. There is no per-layer motion switch to consult (unlike clouds' `motionMode`).
+  isAnimated: () => true,
 });

@@ -1,9 +1,21 @@
 import * as THREE from "three";
 import type { BakedSkyboxImageData } from "./bake";
-import { type SkyboxManifest } from "../manifest";
+import { type SkyboxManifest, type SkyboxStarfieldClipParams } from "../manifest";
 export type SkyboxGpuBakeOptions = {
+    /**
+     * Bake only this band of the sphere into the target, rather than baking the full sphere and
+     * cropping. Defaults to the full sphere. A caller that clips coverage must sample the result
+     * through the same rect.
+     */
+    coverage?: SkyboxStarfieldClipParams;
     /** When true (and `hdr`), bake into a full 32-bit float target instead of 16-bit half-float. */
     float?: boolean;
+    /**
+     * Generate mipmaps for the target. Worth it for a texture that may be minified — the static sky
+     * bake tolerates up to 1.25x oversample before re-solving, and a host can drop DPR at any time.
+     * Costs ~33% more memory, which callers should account for in their own budgeting.
+     */
+    generateMipmaps?: boolean;
     /** When true, vertically pre-flip the bake (the EXR exporter flips scanlines unconditionally). */
     flipY?: boolean;
     /** When true, bake into a linear float target (for HDR/EXR export). */

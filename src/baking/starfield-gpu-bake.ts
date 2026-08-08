@@ -63,6 +63,7 @@ import {
   type StarfieldBakeData,
   type StarfieldPatchDescriptor,
 } from "../starfield-static";
+import { rendererMaxTextureSize } from "../skybox/renderer-capabilities";
 
 const TWO_PI = Math.PI * 2;
 const MAX_ANCHORS = 8;
@@ -117,6 +118,13 @@ type StarfieldUniformMap = Record<string, any>;
 // size cancel out to `uStarSize · scale` logical px regardless of FOV/resolution (point-source
 // glint behavior). `renderHeight` is logical/CSS pixels, not the device drawing-buffer height.
 export type StarGlintViewport = {
+  /**
+   * Device pixels per CSS pixel. Starfield deliberately ignores this — its stars are sized in
+   * LOGICAL pixels so they look the same on every display — but the static bake needs the real
+   * drawing-buffer resolution to choose a texel density. Omit it to let the runtime read the
+   * renderer's own pixel ratio.
+   */
+  devicePixelRatio?: number;
   renderHeight: number;
   verticalFovRadians: number;
 };
@@ -183,22 +191,6 @@ function hasRenderTargetApi(renderer: unknown): renderer is StarfieldGpuRenderer
       typeof value.setRenderTarget === "function" &&
       typeof value.getRenderTarget === "function"
   );
-}
-
-function rendererMaxTextureSize(renderer: StarfieldGpuRenderer) {
-  const backend = (renderer as unknown as { backend?: Record<string, unknown> }).backend;
-  const device = backend?.device as { limits?: { maxTextureDimension2D?: number } } | undefined;
-  const gl = backend?.gl as WebGL2RenderingContext | undefined;
-
-  if (typeof device?.limits?.maxTextureDimension2D === "number") {
-    return device.limits.maxTextureDimension2D;
-  }
-
-  if (gl) {
-    return Number(gl.getParameter(gl.MAX_TEXTURE_SIZE));
-  }
-
-  return STARFIELD_PREVIEW_BAKE_WIDTH;
 }
 
 function numberUniform(uniforms: StarfieldUniformMap, key: string) {

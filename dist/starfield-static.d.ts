@@ -1,4 +1,5 @@
 import { type Rgb, type Rgba } from "./math";
+import { normalizeSkyboxCoverage, type SkyboxCoverage } from "./skybox/coverage";
 import type { SkyboxFieldGradientParams, SkyboxStarfieldClipParams, SkyboxStarfieldNebulaParams, SkyboxStarfieldParams, SkyboxStarfieldQuality, SkyboxStarfieldStarsParams } from "./manifest";
 export declare const STARFIELD_PREVIEW_BAKE_WIDTH = 8192;
 export declare const DEFAULT_STARFIELD_QUALITY: SkyboxStarfieldQuality;
@@ -15,21 +16,7 @@ export type StarfieldBakeData = {
     height: number;
     width: number;
 };
-export type StarfieldCoverage = {
-    altitudeSpanRad: number;
-    azimuthSpanRad: number;
-    config: SkyboxStarfieldClipParams;
-    fraction: number;
-    uvMin: {
-        x: number;
-        y: number;
-    };
-    uvSize: {
-        x: number;
-        y: number;
-    };
-    wrapsHorizontally: boolean;
-};
+export type StarfieldCoverage = SkyboxCoverage;
 export type StarfieldPatchDescriptor = {
     hasBottomNeighbor: boolean;
     hasLeftNeighbor: boolean;
@@ -177,7 +164,7 @@ export declare function sourceUvFromDirection(direction: Rgb): {
     x: number;
     y: number;
 };
-export declare function normalizeStarfieldCoverage(raw?: Partial<SkyboxStarfieldClipParams>): StarfieldCoverage;
+export declare const normalizeStarfieldCoverage: typeof normalizeSkyboxCoverage;
 export declare function createStarfieldPatchLayout({ accumulationBytes, budgetBytes, clip, height, maxTextureSize, residentBytesPerPixel, width, }: {
     accumulationBytes?: number;
     budgetBytes?: number;

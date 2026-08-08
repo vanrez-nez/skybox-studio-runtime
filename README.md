@@ -49,28 +49,73 @@ const manifest: SkyboxManifestV2 = {
 
 const skybox = new Skybox()
   .setRenderer(renderer)
-  .setRenderMode("auto")
+  .setRenderMode("dynamic")
   .setGeometry({ type: "sphere" })
-  .setBakeOptions({ width: 1024, dpr: devicePixelRatio, cache: true })
   .fromManifest(manifest)
   .load();
 
 scene.add(skybox);
+
+const start = performance.now();
+
 renderer.setAnimationLoop(() => {
   skybox.setViewport({
+    devicePixelRatio: renderer.getPixelRatio(),
     renderHeight: renderer.domElement.clientHeight,
     verticalFovRadians: THREE.MathUtils.degToRad(camera.fov),
   });
+
+  // Ask the runtime whether anything actually animates instead of guessing.
+  if (skybox.isAnimated()) {
+    skybox.update((performance.now() - start) / 1000);
+  }
+
   renderer.render(scene, camera);
 });
 ```
 
 ## Render Modes
 
-- `auto`: chooses WebGPU live for `WebGPURenderer`, otherwise WebGL live.
-- `live-webgpu`: uses Three TSL and `NodeMaterial`.
-- `live-webgl`: uses `ShaderMaterial`.
-- `baked-texture`: evaluates the manifest on the CPU into an equirectangular texture.
+Two modes, set with `setRenderMode()`:
+
+### `dynamic`
+
+The live layer composition. Animated layers (Dynamic Clouds, Sun) are driven by
+`skybox.update(seconds)`, which you call once per frame. `skybox.isAnimated()` tells you whether an
+animation loop is needed at all — ask it rather than inspecting the manifest yourself.
+
+### `static`
+
+The whole composition is GPU-baked **once** into an equirect texture and the dome swaps to a
+one-fetch sampler material. After that nothing touches the skybox per frame: `update()` is a no-op,
+starfield glint passes are freed, and no uniforms are pushed. Use it whenever the sky does not need
+to change — it removes the sky's per-frame cost almost entirely.
+
+```ts
+skybox.setRenderMode("static").setStaticQuality("high");
+skybox.addEventListener("staticbakechange", () => {
+  console.log(skybox.getStaticBakeInfo()); // size, bytes, texels/degree, why
+});
+```
+
+**Quality is a memory budget, not a resolution.** `low` / `medium` / `high` map to 32 / 128 / 512
+MiB. `high` does not mean "the biggest texture the GPU allows" — the solver computes the sharpest
+texture the *current viewport* can actually resolve (one texel per device pixel), then clamps that
+against the tier budget and `maxTextureDimension2D`. On a small canvas `high` allocates a small
+texture. Because the browser can change size or DPR at any moment, the layout is re-solved on
+`setViewport()` and re-baked only when the result changes materially.
+
+`getStaticBakeInfo()` reports which constraint bound the result: `screen-fit`, `budget-scaled`,
+`hardware-clamped`, or `budget-minimum`.
+
+**Coverage** restricts the bake to a band of sky, so texels are not spent where the camera never
+looks (typically everything below the horizon). Set it per instance with `setStaticCoverage(...)`,
+or author it into the manifest as `staticBake.coverage`; `SKYBOX_COVERAGE_PRESETS` provides the
+usual bands. Outside a clipped band the sky falls back to a tiny full-sphere bake, cross-faded at
+the edge, so looking past the band still shows real sky.
+
+Legacy mode strings still resolve: `auto` / `live-webgpu` / `live-webgl` → `dynamic`,
+`baked-texture` → `static`.
 
 ## Geometry
 
@@ -114,9 +159,10 @@ move the angular decal without regenerating its terrain. Call `setViewport(...)`
 when the viewport height or camera FOV changes so automatic Moon resolution can
 track its projected size.
 
-Moon layers require a WebGPU renderer with compute support. The CPU and WebGL
-baked-texture fallbacks report them as unsupported instead of silently omitting
-the layer.
+Moon layers require a WebGPU renderer with compute support. The CPU baked-texture
+fallback (`bakeSkyboxImageData`) reports them as unsupported instead of silently
+omitting the layer; the `static` render mode bakes them correctly, because it
+goes through the GPU bake service rather than the CPU evaluator.
 
 ## Starfield Generation
 

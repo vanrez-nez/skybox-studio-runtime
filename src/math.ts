@@ -7,6 +7,12 @@ export function clamp(value: number, min = 0, max = 1) {
   return Math.min(max, Math.max(min, value));
 }
 
+// Coerce an untrusted manifest value to a finite number in range, falling back when it is missing,
+// NaN or non-numeric. Every param normalizer in the runtime validates this way.
+export function numberValue(value: unknown, fallback: number, min = -Infinity, max = Infinity) {
+  return clamp(Number.isFinite(Number(value)) ? Number(value) : fallback, min, max);
+}
+
 export function srgbChannelToLinear(channel: number) {
   return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
 }

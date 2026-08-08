@@ -18,6 +18,47 @@ export type { BakedSkyboxImageData, SkyboxImageBakeOptions } from "./baking/bake
 export { createSkyboxGpuBakeService, SkyboxGpuBakeService } from "./baking/skybox-gpu-bake";
 export type { SkyboxGpuBakeTarget } from "./baking/skybox-gpu-bake";
 export type { StarGlintViewport } from "./baking/starfield-gpu-bake";
+// Static render mode: sky coverage, hardware probing, and the texture budget solver.
+export {
+  DEFAULT_SKYBOX_COVERAGE,
+  isFullSkyboxCoverage,
+  normalizeSkyboxClip,
+  normalizeSkyboxCoverage,
+  SKYBOX_COVERAGE_CONTROLS,
+  SKYBOX_COVERAGE_PRESETS,
+} from "./skybox/coverage";
+export type {
+  SkyboxCoverage,
+  SkyboxCoverageParams,
+  SkyboxCoveragePresetId,
+} from "./skybox/coverage";
+export {
+  DEFAULT_MAX_TEXTURE_SIZE,
+  rendererMaxTextureSize,
+  rendererPixelRatio,
+} from "./skybox/renderer-capabilities";
+export {
+  alignTexels,
+  createStaticBakeLayout,
+  createStaticBakeLayoutKey,
+  DEFAULT_STATIC_BAKE_QUALITY,
+  estimateTextureBytes,
+  getStaticBakeQualityPreset,
+  idealEquirectHeightForViewport,
+  normalizeStaticBakeQuality,
+  shouldRelayoutStaticBake,
+  STATIC_BAKE_QUALITY_PRESETS,
+} from "./skybox/texture-budget";
+export type {
+  StaticBakeLayout,
+  StaticBakeLayoutReason,
+  StaticBakeViewport,
+} from "./skybox/texture-budget";
+export type { StaticBakeInfo } from "./skybox/static-bake";
+export {
+  COVERAGE_EDGE_FALLOFF_DEG,
+  resolveEquirectOrientation,
+} from "./skybox/equirect-orientation";
 export {
   blendChannel,
   clamp,
@@ -127,6 +168,9 @@ export type {
   SkyboxManifestV1,
   SkyboxManifestV2,
   SkyboxRenderMode,
+  SkyboxResolvedRenderMode,
+  SkyboxStaticBakeParams,
+  SkyboxStaticBakeQuality,
   SkyboxSpotColorMode,
   SkyboxSpotLayer,
   SkyboxSpotParams,

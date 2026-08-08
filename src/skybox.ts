@@ -28,8 +28,10 @@ import type {
   SkyboxManifestV2,
   SkyboxMoonParams,
   SkyboxRenderMode,
+  SkyboxResolvedRenderMode,
   SkyboxSpotParams,
   SkyboxStarfieldParams,
+  SkyboxStaticBakeQuality,
 } from "./manifest";
 import {
   DEFAULT_SKYBOX_GEOMETRY,
@@ -56,13 +58,15 @@ import type {
 } from "./skybox/types";
 import {
   createBakedMaterialFromTexture,
-  createBakedSkyboxTexture,
   createMaterialTopologyKey,
   createWebGpuMaterial,
   forEachRenderableLayer,
   findManifestNodeById,
   resolveRenderMode,
 } from "./skybox/materials";
+import { SkyboxStaticBake, type StaticBakeInfo } from "./skybox/static-bake";
+import { rendererPixelRatio } from "./skybox/renderer-capabilities";
+import type { SkyboxCoverageParams } from "./skybox/coverage";
 
 // Live starfield equirect bakes carry nebula only; star cores render via the screen-space glint
 // pass. (Export bakes — a different service instance, no viewport — keep full fixed-angular stars.)
@@ -114,8 +118,39 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
       }
     },
   };
+  #hostBakedTexture: THREE.Texture | null = null;
   #manifest: SkyboxManifestV2 = DEFAULT_MANIFEST;
   #materialTopologyKey: string | null = null;
+  #staticBake: SkyboxStaticBake = new SkyboxStaticBake({
+    dispatchStaticBakeEvent: (type, detail) => {
+      this.dispatchEvent({ type, ...detail } as never);
+    },
+    getCloudFieldTextures: () => this.#cloudFieldTextures,
+    getImageTextures: () => this.#imageTextures,
+    getManifest: () => this.#manifest,
+    getRenderer: () => this.#renderer,
+    getViewport: () => ({
+      // Prefer what the host told us; fall back to asking the renderer directly.
+      devicePixelRatio:
+        this.#starGlintViewport?.devicePixelRatio ?? rendererPixelRatio(this.#renderer),
+      renderHeight: this.#starGlintViewport?.renderHeight ?? DEFAULT_VIEWPORT_HEIGHT,
+      verticalFovRadians:
+        this.#starGlintViewport?.verticalFovRadians ?? DEFAULT_VIEWPORT_FOV_RADIANS,
+    }),
+    installStaticMaterial: (material) => {
+      // Stop every per-frame path before the swap: with no glint targets left,
+      // `renderStarfieldGlintTargets` early-returns and nothing touches the skybox per frame.
+      this.disposeStarfieldGlints();
+      this.replaceMaterial(material);
+      this.#materialTopologyKey = null;
+    },
+    restoreLiveMaterial: () => {
+      // Force a real rebuild: the topology key is null, so `setManifest` takes the replace path and
+      // re-creates the glint targets now that the mode resolves to dynamic again.
+      this.#materialTopologyKey = null;
+      this.setManifest(this.#manifest);
+    },
+  });
   #moonBakeTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
   #moonGpuBakeService: MoonGpuBakeService | null = null;
   #moonTextures = new Map<string, THREE.Texture>();
@@ -190,9 +225,41 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
     return this;
   }
 
+  /**
+   * Switch between the live composition (`"dynamic"`) and a one-shot GPU bake (`"static"`).
+   *
+   * Entering static kicks off an async bake and swaps the material when it lands; leaving restores
+   * the live material and frees the bake. Legacy mode strings still resolve
+   * (`auto`/`live-*` -> dynamic, `baked-texture` -> static).
+   */
   setRenderMode(mode: SkyboxRenderMode) {
+    const previous = resolveRenderMode(this.#renderMode);
+    const next = resolveRenderMode(mode);
+
     this.#renderMode = mode;
+
+    if (previous === next) {
+      return this;
+    }
+
+    if (next === "static") {
+      // A host-supplied texture wins over baking one ourselves.
+      if (this.#hostBakedTexture) {
+        this.replaceMaterial(createBakedMaterialFromTexture(this.#hostBakedTexture));
+        this.#materialTopologyKey = null;
+      } else {
+        this.#staticBake.setEnabled(true);
+        void this.#staticBake.enter();
+      }
+    } else {
+      this.#staticBake.exit();
+    }
+
     return this;
+  }
+
+  getRenderMode(): SkyboxResolvedRenderMode {
+    return resolveRenderMode(this.#renderMode);
   }
 
   /**
@@ -211,15 +278,66 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
     return this;
   }
 
+  /**
+   * The per-frame entry point. Call this once per rendered frame with elapsed
+   * seconds; the host still owns the actual `renderer.render`.
+   *
+   * In a static render mode this returns before touching anything — that single
+   * early-out IS the "nothing per frame" guarantee. Time is still recorded, so
+   * switching back to a live mode resumes from the right value rather than
+   * snapping.
+   */
+  update(timeSeconds: number) {
+    if (resolveRenderMode(this.#renderMode) !== "dynamic") {
+      if (Number.isFinite(timeSeconds)) {
+        this.#time = timeSeconds;
+      }
+
+      return this;
+    }
+
+    return this.setTime(timeSeconds);
+  }
+
+  /**
+   * Whether any enabled layer's appearance depends on host time — i.e. whether
+   * the host needs to run an animation loop at all. Registry-driven: each layer
+   * type answers for itself via its adapter's `isAnimated`, so this stays
+   * correct as layer types are added and hosts stop hand-scanning the manifest.
+   *
+   * Computed on demand (an O(layers) walk plus a map lookup each) rather than
+   * cached, so it can never go stale behind a live `updateLayer` param tweak.
+   */
+  isAnimated(): boolean {
+    if (resolveRenderMode(this.#renderMode) !== "dynamic") {
+      return false;
+    }
+
+    let animated = false;
+
+    forEachRenderableLayer(this.#manifest.nodes, (layer) => {
+      animated ||= getLayerRuntimeAdapter(layer.type)?.isAnimated?.(layer) ?? false;
+    });
+
+    return animated;
+  }
+
   // Tell viewport-aware resources how the sky is being viewed. `renderHeight` is logical/CSS
   // pixels, not drawing-buffer pixels: Starfield uses it for fixed-pixel cores, while Moon uses it
   // together with FOV to choose an automatic texture resolution. Pass null for their defaults.
   setViewport(viewport: StarGlintViewport | null) {
     const next =
       viewport && viewport.renderHeight > 0 && viewport.verticalFovRadians > 0
-        ? { renderHeight: viewport.renderHeight, verticalFovRadians: viewport.verticalFovRadians }
+        ? {
+            devicePixelRatio: viewport.devicePixelRatio,
+            renderHeight: viewport.renderHeight,
+            verticalFovRadians: viewport.verticalFovRadians,
+          }
         : null;
     // Only renderHeight reaches the glint shader; FOV remains relevant to Moon's projected size.
+    // `devicePixelRatio` deliberately does NOT count as a change here — it feeds only the static
+    // bake's texel-density math, so a DPR-only change must not dirty every glint target or rebake
+    // the moon.
     const changed =
       this.#starGlintViewport?.renderHeight !== next?.renderHeight ||
       this.#starGlintViewport?.verticalFovRadians !== next?.verticalFovRadians;
@@ -233,6 +351,10 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
       });
       this.syncMoonTextures();
     }
+
+    // The static bake sizes itself against the viewport, so a resize may want a different texture.
+    // It applies its own hysteresis — most resizes resolve to the same size and cost nothing.
+    this.#staticBake.resolveViewport();
 
     return this;
   }
@@ -479,7 +601,7 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
   private syncStarfieldGlint(layerId: string, params: SkyboxStarfieldParams) {
     const service = this.#starfieldGpuBakeService;
 
-    if (!service?.createGlints || resolveRenderMode(this.#renderMode) !== "live-webgpu") {
+    if (!service?.createGlints || resolveRenderMode(this.#renderMode) !== "dynamic") {
       this.disposeStarfieldGlint(layerId);
       return;
     }
@@ -947,33 +1069,38 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
     this.syncStarfieldTextures();
     this.syncMoonTextures();
     const renderMode = resolveRenderMode(this.#renderMode);
+
+    // In static mode the installed material is a frozen texture sampler with no updaters, so
+    // pushing uniforms into it would be a silent no-op. The manifest changed, so the bake is what
+    // has to change: schedule one (debounced, so a burst of edits costs a single bake).
+    if (renderMode === "static") {
+      this.#staticBake.invalidate();
+
+      return this;
+    }
+
     const nextTopologyKey = createMaterialTopologyKey(
       this.#manifest,
       renderMode,
       this.#editorPresentationEnabled
     );
 
-    if (this.#materialTopologyKey === nextTopologyKey && renderMode === "live-webgpu") {
+    if (this.#materialTopologyKey === nextTopologyKey) {
       this.applyLiveManifestUniformUpdates();
       return this;
     }
 
-    if (renderMode === "live-webgpu") {
-      this.replaceMaterial(createWebGpuMaterial(
-        this.#manifest,
-        this.#editorLayerState,
-        this.#imageTextures,
-        this.#starfieldTextures,
-        this.#starfieldScreenTextures,
-        new Map(),
-        this.#cloudFieldTextures,
-        this.#moonTextures,
-        this.#editorPresentationEnabled
-      ));
-    } else {
-      const texture = createBakedSkyboxTexture(this.#manifest, this.#bakeOptions);
-      this.replaceMaterial(createBakedMaterialFromTexture(texture), texture);
-    }
+    this.replaceMaterial(createWebGpuMaterial(
+      this.#manifest,
+      this.#editorLayerState,
+      this.#imageTextures,
+      this.#starfieldTextures,
+      this.#starfieldScreenTextures,
+      new Map(),
+      this.#cloudFieldTextures,
+      this.#moonTextures,
+      this.#editorPresentationEnabled
+    ));
 
     this.#materialTopologyKey = nextTopologyKey;
     this.material.userData.applyTime?.(this.#time);
@@ -981,9 +1108,40 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
     return this;
   }
 
+  /**
+   * Supply a pre-baked equirect texture instead of letting static mode bake one. Useful when a host
+   * has its own bake pipeline or ships the texture as an asset.
+   */
   setBakedTexture(texture: THREE.Texture) {
+    this.#hostBakedTexture = texture;
     this.replaceMaterial(createBakedMaterialFromTexture(texture));
     this.#materialTopologyKey = null;
+
+    return this;
+  }
+
+  /** The layout the current static bake resolved to, or null when not in static mode. */
+  getStaticBakeInfo(): StaticBakeInfo | null {
+    return this.#staticBake.getInfo();
+  }
+
+  /** Memory budget tier for the static bake. Per-device, so it is not stored in the manifest. */
+  setStaticQuality(quality: SkyboxStaticBakeQuality) {
+    this.#staticBake.setQuality(quality);
+
+    return this;
+  }
+
+  /** Override the manifest's authored coverage band. Pass null to fall back to the manifest. */
+  setStaticCoverage(coverage: SkyboxCoverageParams | null) {
+    this.#staticBake.setCoverage(coverage);
+
+    return this;
+  }
+
+  /** Override the manifest's HDR setting for the static bake. Pass null to fall back to it. */
+  setStaticHdr(hdr: boolean | null) {
+    this.#staticBake.setHdr(hdr);
 
     return this;
   }
@@ -994,6 +1152,7 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
   }
 
   dispose() {
+    this.#staticBake.dispose();
     this.geometry.dispose();
     this.material.dispose();
     this.disposeOwnedTexture();

@@ -14,6 +14,13 @@ type StarfieldGpuRenderer = {
     setRenderTarget: (target: THREE.RenderTarget | null) => void;
 };
 export type StarGlintViewport = {
+    /**
+     * Device pixels per CSS pixel. Starfield deliberately ignores this — its stars are sized in
+     * LOGICAL pixels so they look the same on every display — but the static bake needs the real
+     * drawing-buffer resolution to choose a texel density. Omit it to let the runtime read the
+     * renderer's own pixel ratio.
+     */
+    devicePixelRatio?: number;
     renderHeight: number;
     verticalFovRadians: number;
 };

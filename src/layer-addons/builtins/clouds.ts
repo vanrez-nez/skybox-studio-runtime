@@ -519,4 +519,7 @@ registerLayerRuntimeAdapter({
   wgsl: cloudsWebGpuAdapter as WebGpuLayerAdapter,
   getTopologyKey: (layer) => cloudsWebGpuAdapter.getTopologyKey(layer as never),
   consumesLightSources: true,
+  // Mirrors the gate inside `updateCloudsTime`: in "static" the `time` uniform follows
+  // `params.time`, so host time never reaches this layer and a rAF loop would buy nothing.
+  isAnimated: (layer) => (layer.params as SkyboxCloudsParams).motionMode === "dynamic",
 });

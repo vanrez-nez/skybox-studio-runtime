@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import type { BakedSkyboxImageData } from "./bake";
-import { migrateManifestToV2, type SkyboxManifest } from "../manifest";
+import { migrateManifestToV2, type SkyboxManifest, type SkyboxStarfieldClipParams } from "../manifest";
 import { createWebGpuEquirectBakeMaterial } from "../skybox/materials";
 import {
   disposeCloudFieldTextures,
@@ -13,8 +13,20 @@ import {
 } from "../layer-addons/builtins/moon/service";
 
 export type SkyboxGpuBakeOptions = {
+  /**
+   * Bake only this band of the sphere into the target, rather than baking the full sphere and
+   * cropping. Defaults to the full sphere. A caller that clips coverage must sample the result
+   * through the same rect.
+   */
+  coverage?: SkyboxStarfieldClipParams;
   /** When true (and `hdr`), bake into a full 32-bit float target instead of 16-bit half-float. */
   float?: boolean;
+  /**
+   * Generate mipmaps for the target. Worth it for a texture that may be minified — the static sky
+   * bake tolerates up to 1.25x oversample before re-solving, and a host can drop DPR at any time.
+   * Costs ~33% more memory, which callers should account for in their own budgeting.
+   */
+  generateMipmaps?: boolean;
   /** When true, vertically pre-flip the bake (the EXR exporter flips scanlines unconditionally). */
   flipY?: boolean;
   /** When true, bake into a linear float target (for HDR/EXR export). */
@@ -84,14 +96,15 @@ function createEquirectRenderTarget(
   width: number,
   height: number,
   hdr: boolean,
-  float: boolean
+  float: boolean,
+  generateMipmaps: boolean
 ) {
   const target = new THREE.RenderTarget(width, height, {
     depthBuffer: false,
     format: THREE.RGBAFormat,
-    generateMipmaps: false,
+    generateMipmaps,
     magFilter: THREE.LinearFilter,
-    minFilter: THREE.LinearFilter,
+    minFilter: generateMipmaps ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter,
     stencilBuffer: false,
     // HDR (EXR): linear float, no sRGB encode so values >1 survive (32-bit when `float`, else
     // 16-bit half). LDR: 8-bit sRGB.
@@ -102,7 +115,11 @@ function createEquirectRenderTarget(
 
   target.texture.name = "GPU baked skybox composition";
   target.texture.colorSpace = hdr ? THREE.LinearSRGBColorSpace : THREE.SRGBColorSpace;
-  target.texture.generateMipmaps = false;
+  target.texture.generateMipmaps = generateMipmaps;
+
+  if (generateMipmaps) {
+    target.texture.anisotropy = 8;
+  }
 
   return target;
 }
@@ -175,13 +192,14 @@ export class SkyboxGpuBakeService {
       options.starfieldTextures ?? new Map(),
       cloudFieldTextures,
       options.moonTextures ?? new Map(),
-      { flipY: options.flipY }
+      { coverage: options.coverage, flipY: options.flipY }
     );
     const target = createEquirectRenderTarget(
       width,
       height,
       Boolean(options.hdr),
-      Boolean(options.float)
+      Boolean(options.float),
+      Boolean(options.generateMipmaps)
     );
     const mesh = new THREE.Mesh(this.#quadGeometry, material);
 

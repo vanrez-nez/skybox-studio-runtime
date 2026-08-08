@@ -97,6 +97,16 @@ export type LayerRuntimeAdapter<TParams = unknown> = {
    * light-source layer, the runtime re-pushes params to every consumer.
    */
   consumesLightSources?: boolean;
+  /**
+   * Whether this layer's appearance depends on host time — i.e. whether the
+   * host must drive `Skybox.update(t)` at all. Absent means never animated.
+   *
+   * Any adapter whose `wgsl.updateTime` actually moves something MUST implement
+   * this, or hosts will render it frozen: `Skybox.isAnimated()` is what tells a
+   * host whether to run a rAF loop, and a layer that opts out is never ticked.
+   * Must be pure (layer in, boolean out) — it is polled on every manifest edit.
+   */
+  isAnimated?: (layer: SkyboxManifestLayer) => boolean;
 };
 
 const registry = new Map<string, LayerRuntimeAdapter>();

@@ -2,6 +2,7 @@ import type { SkyboxLayerBlendMode } from "./manifest";
 export type Rgb = [number, number, number];
 export type Rgba = [number, number, number, number];
 export declare function clamp(value: number, min?: number, max?: number): number;
+export declare function numberValue(value: unknown, fallback: number, min?: number, max?: number): number;
 export declare function srgbChannelToLinear(channel: number): number;
 export declare function linearChannelToSrgb(channel: number): number;
 export declare function parseHexColor(color: string): Rgb;
