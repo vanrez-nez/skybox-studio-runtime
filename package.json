@@ -1,6 +1,6 @@
 {
   "name": "skybox-studio-runtime",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Three.js runtime for live and baked Skybox Studio manifests.",
   "type": "module",
   "license": "MIT",
