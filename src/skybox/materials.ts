@@ -100,7 +100,6 @@ function createCompositionUniformNodes(bindings: CompositionNodeShaderBinding[])
     const values = compositionNodeValues(binding.node);
 
     return {
-      blendMode: uniform(values.blendMode),
       nodeId: binding.node.id,
       opacity: uniform(values.opacity),
     };
@@ -143,7 +142,6 @@ function applyCompositionParamsToUniformNodes(
     const values = compositionNodeValues(node);
 
     (compositionUniforms.opacity as any).value = values.opacity;
-    (compositionUniforms.blendMode as any).value = values.blendMode;
   });
 }
 
@@ -160,7 +158,6 @@ function applyLayerCompositionToUniformNodes(
   const values = compositionNodeValues(node);
 
   (compositionUniforms.opacity as any).value = values.opacity;
-  (compositionUniforms.blendMode as any).value = values.blendMode;
 }
 
 function attachCompositionUpdater(
@@ -353,12 +350,10 @@ function createSkyboxFunction(
     .map((adapterRuntime) => adapterRuntime.adapter.createParameterDeclarations(adapterRuntime.bindings))
     .join("");
   const compositionParameters = compositionBindings
-    .flatMap((binding) => [
-      `,
+    .map(
+      (binding) => `,
       ${binding.parameterPrefix}Opacity: f32`,
-      `,
-      ${binding.parameterPrefix}BlendMode: f32`,
-    ])
+    )
     .join("");
 
   return wgslFn(`
@@ -419,14 +414,10 @@ function buildSkyboxComposition(
     direction,
     ...layerRuntime.sampleParameters,
     ...Object.fromEntries(
-      compositionBindings.flatMap((binding) => {
-        const compositionUniform = compositionUniforms[binding.index];
-
-        return [
-          [`${binding.parameterPrefix}Opacity`, compositionUniform.opacity],
-          [`${binding.parameterPrefix}BlendMode`, compositionUniform.blendMode],
-        ];
-      })
+      compositionBindings.map((binding) => [
+        `${binding.parameterPrefix}Opacity`,
+        compositionUniforms[binding.index].opacity,
+      ])
     ),
   }) as any;
 
@@ -794,7 +785,10 @@ export function createMaterialTopologyKey(
 
     // Structural key is identical across render modes; the per-layer specifics
     // come from the registered adapter (no per-type branching here).
+    // `blendMode` is part of the key because the blend expression is
+    // specialized into the generated WGSL — changing it must rebuild.
     return {
+      blendMode: node.blendMode,
       enabled: node.enabled,
       id: node.id,
       topology: getLayerRuntimeAdapter(node.type)?.getTopologyKey?.(node) ?? null,

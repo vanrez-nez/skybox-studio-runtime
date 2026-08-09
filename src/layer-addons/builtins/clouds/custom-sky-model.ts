@@ -1,9 +1,16 @@
 import {
   BackSide,
   BoxGeometry,
+  ClampToEdgeWrapping,
   Color,
+  HalfFloatType,
+  LinearFilter,
   Mesh,
+  NoColorSpace,
   NodeMaterial,
+  RGBAFormat,
+  RenderTarget,
+  RepeatWrapping,
   Vector3,
 } from "three/webgpu";
 import type { Texture } from "three/webgpu";
@@ -12,6 +19,8 @@ import {
   If,
   Loop,
   acos,
+  asin,
+  atan,
   cameraPosition,
   clamp,
   cos,
@@ -20,6 +29,7 @@ import {
   dot,
   exp,
   float,
+  fract,
   int,
   length,
   log2,
@@ -28,6 +38,7 @@ import {
   mix,
   modelViewProjection,
   normalize,
+  positionGeometry,
   positionWorld,
   pow,
   select,
@@ -43,6 +54,12 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
+
+// One texel per ~0.35 degrees of elevation / ~0.7 degrees of azimuth. The
+// in-scatter field is smooth away from the horizon, and at RGBA16F both
+// lights together cost ~1 MB.
+const ATMOSPHERE_LUT_WIDTH = 512;
+const ATMOSPHERE_LUT_HEIGHT = 256;
 
 /**
  * Skydome shader graph for the Custom SkyMesh demo.
@@ -499,6 +516,210 @@ export function createCustomSkyModel(
     return float(SCALE_DEPTH).mul(exp(min(poly, 12)));
   });
 
+  // --- Atmosphere in-scatter LUT ---------------------------------------
+  // The in-scatter integral depends only on the flattened view ray and on
+  // uniforms (eye height, kr/km/wavelength, light directions, sample count)
+  // — not on time, cloud state, or light intensity (`frontColor` is
+  // pre-irradiance; intensity multiplies in later). That makes it exactly
+  // representable as an upper-hemisphere equirect: one texel per direction,
+  // re-baked by the host only when one of those uniforms changes.
+  // `useAtmosphereLut` selects the fetch path; the loop stays in the graph
+  // as the fallback, so one-shot bakes (static mode, EXR export) and the
+  // frames before the first LUT lands stay exact with no extra plumbing.
+  //
+  // The model owns the render targets so the texture nodes bind the REAL
+  // textures from the first compile — swapping a texture node's value from a
+  // placeholder to a different size/format after the pipeline is built
+  // leaves a stale binding (the trap the starfield placeholder documents).
+  // Until a host renders into them they are plain JS objects with no GPU
+  // allocation, so models built for one-shot bakes carry them for free.
+  const useAtmosphereLut = uniform(0);
+  const atmosphereLutTargets = LIGHTS.map((_light, index) => {
+    const target = new RenderTarget(
+      ATMOSPHERE_LUT_WIDTH,
+      ATMOSPHERE_LUT_HEIGHT,
+      {
+        depthBuffer: false,
+        format: RGBAFormat,
+        generateMipmaps: false,
+        magFilter: LinearFilter,
+        minFilter: LinearFilter,
+        stencilBuffer: false,
+        type: HalfFloatType,
+      },
+    );
+
+    // Repeat on S interpolates across the azimuth seam; clamp on T pins
+    // below-horizon fetches to the horizon row. Linear data — the shader
+    // keeps integrating with it before its own HDR curve.
+    target.texture.wrapS = RepeatWrapping;
+    target.texture.wrapT = ClampToEdgeWrapping;
+    target.texture.colorSpace = NoColorSpace;
+    target.texture.generateMipmaps = false;
+    target.texture.name = `Cloud atmosphere LUT ${index}`;
+
+    return target;
+  });
+  const atmosphereLutNodes = atmosphereLutTargets.map((target) =>
+    texture(target.texture),
+  );
+
+  /**
+   * Emits the chapter's midpoint-sampled in-scatter integral into the
+   * calling graph. Shared verbatim between the live `sampleNode` (both
+   * lights, intensity-gated) and the one-light LUT bake material, so the two
+   * paths cannot drift apart.
+   */
+  function emitAtmosphereInScatter(
+    ray: any,
+    extinction: any,
+    eyePos: any,
+    far: any,
+    startOffset: any,
+    samples: any,
+    lights: { dir: any; gate: any | null; frontColor: any }[],
+  ) {
+    const sampleLength = far.div(float(samples));
+    const scaledLength = sampleLength.mul(HEIGHT_SCALE);
+    const sampleRay = ray.mul(sampleLength);
+    const samplePoint = eyePos.add(sampleRay.mul(0.5)).toVar();
+
+    Loop({ start: int(0), end: samples }, () => {
+      const height = max(length(samplePoint), 0.0001);
+      const density = exp(
+        float(SCALE_OVER_SCALE_DEPTH).mul(float(INNER_RADIUS).sub(height)),
+      );
+      const cameraAngle = dot(ray, samplePoint).div(height);
+      const camScale = opticalScale(cameraAngle);
+      for (const light of lights) {
+        const accumulate = () => {
+          const lightAngle = dot(light.dir, samplePoint).div(height);
+          const scatter = startOffset.add(
+            density.mul(opticalScale(lightAngle).sub(camScale)),
+          );
+          const attenuate = exp(
+            (extinction as any).mul(max(scatter, 0)).negate(),
+          );
+          light.frontColor.addAssign(attenuate.mul(density.mul(scaledLength)));
+        };
+        if (light.gate) {
+          If(light.gate, accumulate);
+        } else {
+          accumulate();
+        }
+      }
+      samplePoint.addAssign(sampleRay);
+    });
+  }
+
+  /**
+   * Inverse of the mapping in `createAtmosphereLutColorNode`: u follows the
+   * runtime's equirect azimuth convention (x = cosφ·sinλ, z = −cosφ·cosλ),
+   * v is linear in elevation over the upper hemisphere. The flattened ray
+   * pins y ≥ 0, so ClampToEdge on T lands below-horizon fetches on the
+   * horizon row — the same clamp the loop path applies to the ray itself.
+   */
+  function atmosphereDirectionToLutUv(ray: any) {
+    const u = fract(
+      atan(ray.x, ray.z.negate())
+        .div(2 * Math.PI)
+        .add(0.5),
+    );
+    const v = asin(clamp(ray.y, 0, 1)).mul(2 / Math.PI);
+    return vec2(u, v);
+  }
+
+  /**
+   * Fragment graph for baking one light's in-scatter hemisphere, rendered
+   * over a PlaneGeometry(2,2) quad. `flipV` mirrors coverageUvToDirection:
+   * whether a bake→sample round trip flips rows is a backend property,
+   * resolved once per renderer by `resolveEquirectOrientation` — the host
+   * passes the resolved value in.
+   *
+   * The bake graph gets its OWN uniform nodes, value-copied by `sync` right
+   * before each bake. Sharing the live material's uniform node instances
+   * with a second compiled material corrupts the live material's uniform
+   * buffer (it reads all zeros from then on), so the two graphs must not
+   * share nodes — only values.
+   */
+  function createAtmosphereLutBake(lightIndex: number, flipV: boolean) {
+    const bake = {
+      kr: uniform(0),
+      km: uniform(0),
+      eyeHeight: uniform(0),
+      samples: uniform(int(1)),
+      wavelength: uniform(new Vector3(1, 1, 1)),
+      up: uniform(new Vector3(0, 1, 0)),
+      lightDir: uniform(new Vector3(0, 1, 0)),
+    };
+
+    const colorNode = Fn(() => {
+      const quadUv = (positionGeometry.xy as any).mul(0.5).add(0.5);
+      const v = flipV ? sub(1, quadUv.y) : quadUv.y;
+      const lambda = quadUv.x.sub(0.5).mul(2 * Math.PI);
+      const phi = v.mul(Math.PI / 2);
+      const cosPhi = cos(phi);
+      const ray = vec3(
+        cosPhi.mul(sin(lambda)),
+        sin(phi),
+        cosPhi.mul(cos(lambda)).negate(),
+      );
+      const invWavelength = vec3(1).div(
+        pow(bake.wavelength as any, vec3(4) as any),
+      );
+      const extinction = invWavelength
+        .mul(bake.kr.mul(FOUR_PI))
+        .add(bake.km.mul(FOUR_PI));
+      const cameraHeight = float(INNER_RADIUS).add(bake.eyeHeight);
+      const eyePos = bake.up.mul(cameraHeight);
+      const b = float(2).mul(dot(eyePos, ray));
+      const c = dot(eyePos, eyePos).sub(OUTER_RADIUS * OUTER_RADIUS);
+      const far = float(0.5).mul(
+        b.negate().add(sqrt(max(b.mul(b).sub(c.mul(4)), 0))),
+      );
+      const startDensity = exp(
+        float(SCALE_OVER_SCALE_DEPTH).mul(
+          float(INNER_RADIUS).sub(cameraHeight),
+        ),
+      );
+      const startAngle = dot(ray, eyePos).div(cameraHeight);
+      const startOffset = startDensity.mul(opticalScale(startAngle));
+      const frontColor = vec3(0).toVar();
+
+      emitAtmosphereInScatter(
+        ray,
+        extinction,
+        eyePos,
+        far,
+        startOffset,
+        bake.samples,
+        [
+          {
+            dir: normalize(bake.lightDir),
+            gate: null,
+            frontColor,
+          },
+        ],
+      );
+
+      return vec4(frontColor, 1);
+    })();
+
+    function sync(): void {
+      bake.kr.value = uniforms.kr.value;
+      bake.km.value = uniforms.km.value;
+      bake.eyeHeight.value = uniforms.eyeHeight.value;
+      bake.samples.value = uniforms.samples.value;
+      (bake.wavelength.value as Vector3).copy(uniforms.wavelength.value);
+      (bake.up.value as Vector3).copy(uniforms.up.value);
+      (bake.lightDir.value as Vector3).copy(
+        LIGHTS[lightIndex].direction.value,
+      );
+    }
+
+    return { colorNode, sync };
+  }
+
   const vertexNode = Fn(() => {
     // The current @types/three declaration loses modelViewProjection's vec4
     // shape even though the runtime node exposes component assignment.
@@ -598,8 +819,9 @@ export function createCustomSkyModel(
       // Uniform-valued gate for the per-light cloud marches: once a light's
       // transmitted irradiance cannot reach the clouds, its texture work is
       // skipped wholesale, keeping the two-light worst case off the common
-      // path. The atmosphere loop is NOT gated — twilight glow comes from
-      // samples a below-horizon light still reaches.
+      // path. The atmosphere loop must NOT use this gate — twilight glow
+      // comes from samples a below-horizon light still reaches, and `peak`
+      // is tiny exactly then.
       // The published typings collapse exp() on a vec3 expression to a scalar
       // node, so the channel reads need the file's usual casts.
       const peak = max(
@@ -607,6 +829,12 @@ export function createCustomSkyModel(
         (groundTransmit as any).b,
       );
       const relevant = light.intensity.mul(peak).greaterThan(1e-4);
+      // Intensity-only gate, safe for the atmosphere loop where `relevant` is
+      // not: every consumer multiplies the accumulated in-scatter by
+      // `irradiance` (= tint * intensity), so a zero-intensity light
+      // contributes exactly zero and its per-sample opticalScale/exp work can
+      // be skipped without touching twilight.
+      const atmosphereRelevant = light.intensity.greaterThan(1e-6);
       /** Accumulated per-light in-scatter from the shared sample loop. */
       const frontColor = vec3(0).toVar();
       return {
@@ -622,6 +850,7 @@ export function createCustomSkyModel(
         pathLength,
         groundTransmit,
         relevant,
+        atmosphereRelevant,
         frontColor,
       };
     }
@@ -630,31 +859,33 @@ export function createCustomSkyModel(
 
     // In-scattering integral, midpoint sampled. The view-path terms are
     // shared per sample; only the light-angle lookup and the accumulator are
-    // per-light.
-    const sampleCount = float(uniforms.samples);
-    const sampleLength = far.div(sampleCount);
-    const scaledLength = sampleLength.mul(HEIGHT_SCALE);
-    const sampleRay = ray.mul(sampleLength);
-    const samplePoint = eyePos.add(sampleRay.mul(0.5)).toVar();
-
-    Loop({ start: int(0), end: uniforms.samples }, () => {
-      const height = max(length(samplePoint), 0.0001);
-      const density = exp(
-        float(SCALE_OVER_SCALE_DEPTH).mul(float(INNER_RADIUS).sub(height)),
+    // per-light. When the host has baked the hemisphere LUTs (see the LUT
+    // section above), the whole integral collapses to one fetch per live
+    // light; the loop stays as the exact fallback for one-shot bakes and for
+    // the frames before the first LUT lands.
+    If(useAtmosphereLut.greaterThan(0.5), () => {
+      const lutUv = atmosphereDirectionToLutUv(ray);
+      lightContexts.forEach((ctx, index) => {
+        If(ctx.atmosphereRelevant, () => {
+          ctx.frontColor.assign(
+            (atmosphereLutNodes[index].sample(lutUv) as any).level(0).rgb,
+          );
+        });
+      });
+    }).Else(() => {
+      emitAtmosphereInScatter(
+        ray,
+        extinction,
+        eyePos,
+        far,
+        startOffset,
+        uniforms.samples,
+        lightContexts.map((ctx) => ({
+          dir: ctx.dir,
+          gate: ctx.atmosphereRelevant,
+          frontColor: ctx.frontColor,
+        })),
       );
-      const cameraAngle = dot(ray, samplePoint).div(height);
-      const camScale = opticalScale(cameraAngle);
-      for (const ctx of lightContexts) {
-        const lightAngle = dot(ctx.dir, samplePoint).div(height);
-        const scatter = startOffset.add(
-          density.mul(opticalScale(lightAngle).sub(camScale)),
-        );
-        const attenuate = exp(
-          (extinction as any).mul(max(scatter, 0)).negate(),
-        );
-        ctx.frontColor.addAssign(attenuate.mul(density.mul(scaledLength)));
-      }
-      samplePoint.addAssign(sampleRay);
     });
 
     // Per-light phase composite. `skyColor` never contains a disc — it feeds
@@ -665,23 +896,25 @@ export function createCustomSkyModel(
     const skyColor = vec3(0).toVar();
     const rayleighSky = vec3(0).toVar();
     for (const ctx of lightContexts) {
-      const rayleigh = ctx.frontColor
-        .mul(invWavelength.mul(uniforms.kr))
-        .mul(ctx.irradiance);
-      const mie = ctx.frontColor.mul(uniforms.km).mul(ctx.irradiance);
-      const rayleighTerm = rayleighPhase(ctx.phaseCos).mul(rayleigh);
-      rayleighSky.addAssign(rayleighTerm);
-      // The Mie forward lobe runs on the limb-widened cosine so a light
-      // linked to an extended source (a sun layer's photosphere) glows
-      // around the whole disc instead of a point at its center. Rayleigh is
-      // near-isotropic — convolving it with the disc changes nothing
-      // perceptible, so it stays on the exact point-light cosine. Unlinked
-      // lights have radius 0, where the widened cosine IS the point cosine.
-      skyColor.addAssign(
-        rayleighTerm.add(
-          miePhase(uniforms.mieDirectionalG, ctx.phaseCosEff).mul(mie),
-        ),
-      );
+      If(ctx.atmosphereRelevant, () => {
+        const rayleigh = ctx.frontColor
+          .mul(invWavelength.mul(uniforms.kr))
+          .mul(ctx.irradiance);
+        const mie = ctx.frontColor.mul(uniforms.km).mul(ctx.irradiance);
+        const rayleighTerm = rayleighPhase(ctx.phaseCos).mul(rayleigh);
+        rayleighSky.addAssign(rayleighTerm);
+        // The Mie forward lobe runs on the limb-widened cosine so a light
+        // linked to an extended source (a sun layer's photosphere) glows
+        // around the whole disc instead of a point at its center. Rayleigh is
+        // near-isotropic — convolving it with the disc changes nothing
+        // perceptible, so it stays on the exact point-light cosine. Unlinked
+        // lights have radius 0, where the widened cosine IS the point cosine.
+        skyColor.addAssign(
+          rayleighTerm.add(
+            miePhase(uniforms.mieDirectionalG, ctx.phaseCosEff).mul(mie),
+          ),
+        );
+      });
     }
 
     // Per-light discs, composited after the cloud layers so clouds occlude
@@ -1365,8 +1598,66 @@ export function createCustomSkyModel(
     (cloudField as any).value = next;
   }
 
-  return { colorNode, sampleNode, uniforms, setFieldTexture, vertexNode };
+  function setUseAtmosphereLut(enabled: boolean): void {
+    useAtmosphereLut.value = enabled ? 1 : 0;
+  }
+
+  function disposeAtmosphereLuts(): void {
+    useAtmosphereLut.value = 0;
+    atmosphereLutTargets.forEach((target) => target.dispose());
+  }
+
+  /**
+   * Live values of every uniform the in-scatter integral reads. The host
+   * re-bakes the LUTs whenever this key changes; intensity and tint are
+   * deliberately absent — the integral is pre-irradiance, so they multiply
+   * in after the fetch.
+   */
+  function getAtmosphereLutKey(): string {
+    const wavelength = uniforms.wavelength.value;
+    const up = uniforms.up.value;
+    const parts: number[] = [
+      uniforms.kr.value,
+      uniforms.km.value,
+      uniforms.eyeHeight.value,
+      uniforms.samples.value,
+      wavelength.x,
+      wavelength.y,
+      wavelength.z,
+      up.x,
+      up.y,
+      up.z,
+    ];
+
+    for (const light of LIGHTS) {
+      const direction = light.direction.value;
+      parts.push(direction.x, direction.y, direction.z);
+    }
+
+    return parts.join(",");
+  }
+
+  return {
+    colorNode,
+    sampleNode,
+    uniforms,
+    setFieldTexture,
+    vertexNode,
+    atmosphere: {
+      createLutBake: createAtmosphereLutBake,
+      dispose: disposeAtmosphereLuts,
+      getLutKey: getAtmosphereLutKey,
+      getUseLut: () => useAtmosphereLut.value as number,
+      lightCount: LIGHTS.length,
+      setUseLut: setUseAtmosphereLut,
+      targets: atmosphereLutTargets,
+    },
+  };
 }
+
+export type CustomSkyAtmosphereHandle = ReturnType<
+  typeof createCustomSkyModel
+>["atmosphere"];
 
 export function createCustomSkyMesh(fieldTexture: Texture) {
   const model = createCustomSkyModel(fieldTexture);

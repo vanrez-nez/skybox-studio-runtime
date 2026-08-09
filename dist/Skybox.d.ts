@@ -67,6 +67,28 @@ export declare class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMate
     private createStarfieldGlintTarget;
     private syncStarfieldGlint;
     private renderStarfieldGlintTargets;
+    /**
+     * Keep each clouds layer's atmosphere in-scatter LUTs current. Detection
+     * runs per frame here, but the actual bake renders are deferred to a task
+     * OUTSIDE the frame — a nested `render()` of an offscreen scene inside
+     * `onBeforeRender` corrupts the in-flight main pass on WebGPU (the sky
+     * then draws with a zeroed uniform buffer), which is why every other bake
+     * in this file (starfield, moon) also runs from a timeout. The bake is
+     * two 512x256 quads of the same integral the shader would otherwise run
+     * per screen pixel, so it costs microseconds; until the first one lands
+     * `useAtmosphereLut` stays 0 and the in-graph loop renders exact frames.
+     */
+    private renderCloudAtmosphereLuts;
+    /**
+     * The deferred half of `renderCloudAtmosphereLuts`: renders both LUT quads
+     * between frames. Tone mapping is forced off for the duration for the same
+     * reason as the static bake — the LUT stores linear pre-irradiance values
+     * the live shader keeps integrating with, not display values.
+     */
+    private bakeCloudAtmosphereLut;
+    private buildCloudAtmosphereLutMaterials;
+    private disposeCloudAtmosphereLut;
+    private disposeCloudAtmosphereLuts;
     private syncStarfieldTextures;
     private scheduleStarfieldTextureBake;
     private replaceMaterial;

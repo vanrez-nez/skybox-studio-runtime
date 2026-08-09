@@ -7,7 +7,6 @@ export type CompositionNodeShaderBinding = {
 };
 export declare function getRenderableNodes(nodes: SkyboxManifestNode[]): SkyboxManifestNode[];
 export declare function compositionNodeValues(node: SkyboxManifestNode): {
-    blendMode: number;
     opacity: number;
 };
 export declare function composeNodesExpression(nodes: SkyboxManifestNode[], compositionBindings: Map<string, CompositionNodeShaderBinding>, webGpuRuntime: WebGpuCompositionRuntime, depth?: number): string;

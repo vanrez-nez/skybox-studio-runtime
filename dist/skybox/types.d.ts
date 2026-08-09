@@ -144,7 +144,6 @@ export type SunUniformNodes = {
     sunRadiusD: ReturnType<typeof uniform>;
 };
 export type CompositionUniformNodes = {
-    blendMode: ReturnType<typeof uniform>;
     nodeId: string;
     opacity: ReturnType<typeof uniform>;
 };

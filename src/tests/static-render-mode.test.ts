@@ -246,6 +246,17 @@ describe("render mode resolution", () => {
     );
   });
 
+  // The blend expression is specialized into the generated WGSL, so a blend-mode edit must change
+  // the topology key — otherwise setManifest would take the uniform path and keep the old shader.
+  it("makes each node's blend mode part of the material topology key", () => {
+    const normal = manifestOf(gradientNode());
+    const screen = manifestOf({ ...gradientNode(), blendMode: "screen" });
+
+    expect(createMaterialTopologyKey(normal, "dynamic", false)).not.toBe(
+      createMaterialTopologyKey(screen, "dynamic", false)
+    );
+  });
+
   it("reports static mode as not animated even with dynamic clouds", () => {
     const skybox = new Skybox().fromManifest(manifestOf(cloudsNode("dynamic")));
 

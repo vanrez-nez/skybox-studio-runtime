@@ -1,4 +1,4 @@
-import { BoxGeometry, Color, Mesh, NodeMaterial, Vector3 } from "three/webgpu";
+import { BoxGeometry, Color, Mesh, NodeMaterial, RenderTarget, Vector3 } from "three/webgpu";
 import type { Texture } from "three/webgpu";
 /**
  * Skydome shader graph for the Custom SkyMesh demo.
@@ -275,7 +275,20 @@ export declare function createCustomSkyModel(fieldTexture: Texture, inputs?: Cus
     };
     setFieldTexture: (next: Texture) => void;
     vertexNode: any;
+    atmosphere: {
+        createLutBake: (lightIndex: number, flipV: boolean) => {
+            colorNode: import("three/webgpu").VarNode<"vec4", import("three/webgpu").JoinNode<"vec4">>;
+            sync: () => void;
+        };
+        dispose: () => void;
+        getLutKey: () => string;
+        getUseLut: () => number;
+        lightCount: number;
+        setUseLut: (enabled: boolean) => void;
+        targets: RenderTarget<Texture<unknown, import("three").TextureEventMap>, import("three").RenderTargetEventMap>[];
+    };
 };
+export type CustomSkyAtmosphereHandle = ReturnType<typeof createCustomSkyModel>["atmosphere"];
 export declare function createCustomSkyMesh(fieldTexture: Texture): {
     mesh: Mesh<BoxGeometry, NodeMaterial, import("three").Object3DEventMap>;
     uniforms: {

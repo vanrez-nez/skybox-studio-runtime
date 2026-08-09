@@ -1,6 +1,9 @@
 import * as THREE from "three";
+import { NodeMaterial } from "three/webgpu";
 
 import { invalidateBakeCache as invalidateGlobalBakeCache } from "./baking/bake";
+import { resolveEquirectOrientation } from "./skybox/equirect-orientation";
+import type { CustomSkyAtmosphereHandle } from "./layer-addons/builtins/clouds/custom-sky-model";
 import {
   createSkyboxGeometry,
   resolveGeometryOptions,
@@ -92,6 +95,29 @@ type StarfieldGlintTargetEntry = {
   target: THREE.RenderTarget;
 };
 
+type CloudAtmosphereLutEntry = {
+  atmosphere: CustomSkyAtmosphereHandle;
+  key: string;
+  bakePending: boolean;
+  bakes: { material: NodeMaterial; scene: THREE.Scene; sync: () => void }[];
+};
+
+const ATMOSPHERE_LUT_GEOMETRY = new THREE.PlaneGeometry(2, 2);
+
+function maxAbsElementDelta(a: THREE.Matrix4, b: THREE.Matrix4): number {
+  let max = 0;
+
+  for (let index = 0; index < 16; index += 1) {
+    const delta = Math.abs(a.elements[index] - b.elements[index]);
+
+    if (delta > max) {
+      max = delta;
+    }
+  }
+
+  return max;
+}
+
 export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
   #bakeOptions: SkyboxBakeOptions = {};
   #cloudFieldTextures = new Map<string, THREE.Texture>();
@@ -141,6 +167,7 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
       // Stop every per-frame path before the swap: with no glint targets left,
       // `renderStarfieldGlintTargets` early-returns and nothing touches the skybox per frame.
       this.disposeStarfieldGlints();
+      this.disposeCloudAtmosphereLuts();
       this.replaceMaterial(material);
       this.#materialTopologyKey = null;
     },
@@ -171,6 +198,19 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
   #starfieldGlintTargetSize = new THREE.Vector2();
   #starfieldGlintCameraQuaternion = new THREE.Quaternion();
   #starfieldGlintClearColor = new THREE.Color();
+  // Scratch list for `renderStarfieldGlintTargets`, reused so the per-frame
+  // invalidation sweep allocates nothing.
+  #starfieldGlintInvalidated: StarfieldGlintTargetEntry[] = [];
+  // Per-clouds-layer atmosphere in-scatter LUTs, re-baked in `onBeforeRender`
+  // whenever the uniforms feeding the integral change (see
+  // `renderCloudAtmosphereLuts`).
+  #cloudAtmosphereLuts = new Map<string, CloudAtmosphereLutEntry>();
+  #cloudAtmosphereLutCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  // Whether this renderer's bake→sample round trip flips rows; resolved once
+  // per renderer by the shared orientation probe. Null until it lands — the
+  // model's in-graph loop fallback renders exact frames in the meantime.
+  #equirectFlipV: boolean | null = null;
+  #equirectFlipVPending = false;
 
   constructor() {
     super(
@@ -191,6 +231,7 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
     this.renderOrder = -1;
     // Refresh invalidated Starfield targets immediately before the sky composition samples them.
     this.onBeforeRender = ((renderer: unknown, _scene: unknown, camera: unknown) => {
+      this.renderCloudAtmosphereLuts(renderer);
       this.renderStarfieldGlintTargets(renderer, camera as THREE.Camera);
     }) as THREE.Mesh["onBeforeRender"];
   }
@@ -222,6 +263,10 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
     this.#starfieldGlints.forEach((entry) => {
       entry.dirty = true;
     });
+    // LUT targets belong to the previous renderer, and row orientation is a
+    // per-renderer property — both re-resolve against the new one.
+    this.disposeCloudAtmosphereLuts();
+    this.#equirectFlipV = null;
     return this;
   }
 
@@ -675,21 +720,33 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
     const height = Math.max(1, Math.floor(this.#starfieldGlintTargetSize.y || firstTarget?.height || 1));
     camera.getWorldQuaternion(this.#starfieldGlintCameraQuaternion);
 
-    const invalidatedEntries = Array.from(this.#starfieldGlints.values()).filter((entry) => {
+    const invalidatedEntries = this.#starfieldGlintInvalidated;
+
+    invalidatedEntries.length = 0;
+    this.#starfieldGlints.forEach((entry) => {
       if (entry.target.width !== width || entry.target.height !== height) {
         entry.target.setSize(width, height);
         entry.dirty = true;
       }
 
+      // Epsilon rather than exact equality: OrbitControls-style damping keeps
+      // nudging the camera by sub-pixel amounts for dozens of frames after a
+      // drag ends, and exact `equals` kept this full-resolution pass alive for
+      // every one of them. 1.5e-4 rad is about a quarter of a device pixel at
+      // a 3440px-wide 117-degree view — below anything a glint core can show.
       if (
         !entry.hasCameraState ||
-        !entry.cameraQuaternion.equals(this.#starfieldGlintCameraQuaternion) ||
-        !entry.projectionMatrix.equals(camera.projectionMatrix)
+        entry.cameraQuaternion.angleTo(this.#starfieldGlintCameraQuaternion) >
+          1.5e-4 ||
+        maxAbsElementDelta(entry.projectionMatrix, camera.projectionMatrix) >
+          1e-6
       ) {
         entry.dirty = true;
       }
 
-      return entry.dirty;
+      if (entry.dirty) {
+        invalidatedEntries.push(entry);
+      }
     });
 
     if (invalidatedEntries.length === 0) {
@@ -716,6 +773,216 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
       gpu.setClearColor?.(previousClearColor, previousClearAlpha);
     }
     gpu.autoClear = previousAutoClear;
+    invalidatedEntries.length = 0;
+  }
+
+  /**
+   * Keep each clouds layer's atmosphere in-scatter LUTs current. Detection
+   * runs per frame here, but the actual bake renders are deferred to a task
+   * OUTSIDE the frame — a nested `render()` of an offscreen scene inside
+   * `onBeforeRender` corrupts the in-flight main pass on WebGPU (the sky
+   * then draws with a zeroed uniform buffer), which is why every other bake
+   * in this file (starfield, moon) also runs from a timeout. The bake is
+   * two 512x256 quads of the same integral the shader would otherwise run
+   * per screen pixel, so it costs microseconds; until the first one lands
+   * `useAtmosphereLut` stays 0 and the in-graph loop renders exact frames.
+   */
+  private renderCloudAtmosphereLuts(_renderer: unknown) {
+    if (resolveRenderMode(this.#renderMode) !== "dynamic") {
+      return;
+    }
+
+    const layerRuntime = this.material.userData.webGpuLayerRuntime as
+      | { adapters: Map<string, { uniforms: unknown }> }
+      | undefined;
+    const cloudsUniforms = layerRuntime?.adapters?.get("clouds")?.uniforms as
+      | {
+          layerId: string;
+          model: { atmosphere?: CustomSkyAtmosphereHandle } | null;
+        }[]
+      | undefined;
+
+    if (!cloudsUniforms?.length) {
+      if (this.#cloudAtmosphereLuts.size > 0) {
+        this.disposeCloudAtmosphereLuts();
+      }
+      return;
+    }
+
+    // The bake material's row orientation is a backend property, resolved
+    // once per renderer by the shared probe. The probe itself renders and
+    // reads back, so it must run OUTSIDE the frame like the bakes — hence
+    // the timeout. Targets are created and bound into the model at entry
+    // creation regardless, so the live material's first pipeline compiles
+    // against the real 512x256 half-float textures — swapping a texture
+    // node's value to a different size/format after compile leaves a stale
+    // binding, the trap the starfield placeholder documents.
+    if (this.#equirectFlipV === null && !this.#equirectFlipVPending) {
+      this.#equirectFlipVPending = true;
+      setTimeout(() => {
+        const probeRenderer = this.#renderer;
+
+        if (!probeRenderer) {
+          this.#equirectFlipVPending = false;
+          return;
+        }
+
+        void resolveEquirectOrientation(probeRenderer).then(({ flipV }) => {
+          this.#equirectFlipV = flipV;
+          this.#equirectFlipVPending = false;
+        });
+      }, 0);
+    }
+
+    let liveCount = 0;
+
+    for (const item of cloudsUniforms) {
+      const atmosphere = item.model?.atmosphere;
+
+      if (!atmosphere) {
+        continue;
+      }
+
+      liveCount += 1;
+      let entry = this.#cloudAtmosphereLuts.get(item.layerId);
+
+      // A material rebuild creates a fresh model with fresh texture nodes;
+      // the old entry's bake materials point at the old uniforms, so both
+      // are rebuilt together.
+      if (entry && entry.atmosphere !== atmosphere) {
+        this.disposeCloudAtmosphereLut(item.layerId);
+        entry = undefined;
+      }
+
+      if (!entry) {
+        entry = { atmosphere, key: "", bakePending: false, bakes: [] };
+        this.#cloudAtmosphereLuts.set(item.layerId, entry);
+      }
+
+      if (this.#equirectFlipV === null || entry.bakePending) {
+        continue;
+      }
+
+      if (entry.key !== atmosphere.getLutKey()) {
+        const layerId = item.layerId;
+
+        entry.bakePending = true;
+        setTimeout(() => {
+          this.bakeCloudAtmosphereLut(layerId);
+        }, 0);
+      }
+    }
+
+    // A removed clouds layer leaves a stale entry holding GPU targets.
+    if (this.#cloudAtmosphereLuts.size > liveCount) {
+      const liveIds = new Set(
+        cloudsUniforms
+          .filter((item) => item.model?.atmosphere)
+          .map((item) => item.layerId),
+      );
+
+      Array.from(this.#cloudAtmosphereLuts.keys()).forEach((layerId) => {
+        if (!liveIds.has(layerId)) {
+          this.disposeCloudAtmosphereLut(layerId);
+        }
+      });
+    }
+  }
+
+  /**
+   * The deferred half of `renderCloudAtmosphereLuts`: renders both LUT quads
+   * between frames. Tone mapping is forced off for the duration for the same
+   * reason as the static bake — the LUT stores linear pre-irradiance values
+   * the live shader keeps integrating with, not display values.
+   */
+  private bakeCloudAtmosphereLut(layerId: string) {
+    const entry = this.#cloudAtmosphereLuts.get(layerId);
+
+    if (!entry) {
+      return;
+    }
+
+    entry.bakePending = false;
+
+    if (resolveRenderMode(this.#renderMode) !== "dynamic") {
+      return;
+    }
+
+    const gpu = this.#renderer as unknown as {
+      autoClear: boolean;
+      getRenderTarget: () => THREE.RenderTarget | null;
+      render: (scene: THREE.Scene, camera: THREE.Camera) => void;
+      setRenderTarget: (target: THREE.RenderTarget | null) => void;
+      toneMapping?: THREE.ToneMapping;
+    } | null;
+
+    if (!gpu || typeof gpu.setRenderTarget !== "function") {
+      return;
+    }
+
+    if (entry.bakes.length === 0) {
+      this.buildCloudAtmosphereLutMaterials(entry);
+    }
+
+    const key = entry.atmosphere.getLutKey();
+    const previousTarget = gpu.getRenderTarget();
+    const previousAutoClear = gpu.autoClear;
+    const previousToneMapping = gpu.toneMapping;
+
+    if (previousToneMapping !== undefined) {
+      gpu.toneMapping = THREE.NoToneMapping;
+    }
+    gpu.autoClear = true;
+    entry.bakes.forEach((bake, index) => {
+      bake.sync();
+      gpu.setRenderTarget(entry.atmosphere.targets[index]);
+      gpu.render(bake.scene, this.#cloudAtmosphereLutCamera);
+    });
+    gpu.setRenderTarget(previousTarget);
+    gpu.autoClear = previousAutoClear;
+    if (previousToneMapping !== undefined) {
+      gpu.toneMapping = previousToneMapping;
+    }
+
+    entry.key = key;
+    entry.atmosphere.setUseLut(true);
+  }
+
+  private buildCloudAtmosphereLutMaterials(entry: CloudAtmosphereLutEntry) {
+    const flipV = this.#equirectFlipV === true;
+
+    entry.atmosphere.targets.forEach((_target, index) => {
+      const { colorNode, sync } = entry.atmosphere.createLutBake(index, flipV);
+      const material = new NodeMaterial();
+
+      material.side = THREE.DoubleSide;
+      material.depthTest = false;
+      material.depthWrite = false;
+      material.colorNode = colorNode;
+
+      const scene = new THREE.Scene();
+
+      scene.add(new THREE.Mesh(ATMOSPHERE_LUT_GEOMETRY, material));
+      entry.bakes.push({ material, scene, sync });
+    });
+  }
+
+  private disposeCloudAtmosphereLut(layerId: string) {
+    const entry = this.#cloudAtmosphereLuts.get(layerId);
+
+    if (!entry) {
+      return;
+    }
+
+    entry.atmosphere.dispose();
+    entry.bakes.forEach((bake) => bake.material.dispose());
+    this.#cloudAtmosphereLuts.delete(layerId);
+  }
+
+  private disposeCloudAtmosphereLuts() {
+    Array.from(this.#cloudAtmosphereLuts.keys()).forEach((layerId) => {
+      this.disposeCloudAtmosphereLut(layerId);
+    });
   }
 
   private syncStarfieldTextures() {
@@ -974,12 +1241,23 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
       return this;
     }
 
+    const blendModeChanged =
+      composition.blendMode !== undefined && composition.blendMode !== node.blendMode;
+
     if (composition.blendMode !== undefined) {
       node.blendMode = composition.blendMode;
     }
 
     if (composition.opacity !== undefined) {
       node.opacity = composition.opacity;
+    }
+
+    if (blendModeChanged) {
+      // The blend expression is specialized into the generated WGSL and part
+      // of the topology key, so a mode change takes the rebuild path; opacity
+      // stays a live uniform push.
+      this.setManifest(this.#manifest);
+      return this;
     }
 
     this.material.userData.applyLayerComposition?.(node);
@@ -1160,5 +1438,6 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
     this.disposeMoonTextures();
     this.disposeStarfieldTextures();
     this.disposeStarfieldGlints();
+    this.disposeCloudAtmosphereLuts();
   }
 }

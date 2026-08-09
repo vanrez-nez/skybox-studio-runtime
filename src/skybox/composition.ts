@@ -26,39 +26,8 @@ export function getRenderableNodes(nodes: SkyboxManifestNode[]) {
   return nodes.filter((node) => node.enabled).reverse();
 }
 
-function blendModeValue(mode: SkyboxLayerBlendMode) {
-  switch (mode) {
-    case "darken":
-      return 1;
-    case "multiply":
-      return 2;
-    case "color-burn":
-      return 3;
-    case "lighten":
-      return 4;
-    case "screen":
-      return 5;
-    case "color-dodge":
-      return 6;
-    case "overlay":
-      return 7;
-    case "soft-light":
-      return 8;
-    case "hard-light":
-      return 9;
-    case "difference":
-      return 10;
-    case "exclusion":
-      return 11;
-    case "normal":
-    default:
-      return 0;
-  }
-}
-
 export function compositionNodeValues(node: SkyboxManifestNode) {
   return {
-    blendMode: blendModeValue(node.blendMode),
     opacity: clamp(node.opacity / 100),
   };
 }
@@ -147,47 +116,25 @@ function blendSoftLightSetupExpression() {
   )};`;
 }
 
-function blendModeCondition(blendModeRef: string, mode: SkyboxLayerBlendMode) {
-  const value = blendModeValue(mode);
+// The blend mode is specialized into the generated WGSL at build time — it is
+// part of the material topology key, and a blend-mode edit (a rare editor
+// action) triggers a rebuild. `normal`, the common path, is a bit-exact plain
+// assignment with no branch and no sRGB round trip; every other mode carries
+// only its own expression. Non-normal modes blend sRGB-encoded operands and
+// decode back to linear before the caller's alpha-over. Mirrors
+// `compositeOver` in math.ts.
+function blendAssignmentBlock(mode: SkyboxLayerBlendMode) {
+  if (mode === "normal") {
+    return `let blendedColor = clamp(effectColor.rgb, vec3<f32>(0.0), vec3<f32>(1.0));`;
+  }
 
-  return `${blendModeRef} >= ${numberLiteral(value - 0.5)} && ${blendModeRef} < ${numberLiteral(value + 0.5)}`;
-}
-
-function blendAssignmentBlock(blendModeRef: string) {
-  const blendModes: SkyboxLayerBlendMode[] = [
-    "darken",
-    "multiply",
-    "color-burn",
-    "lighten",
-    "screen",
-    "color-dodge",
-    "overlay",
-    "soft-light",
-    "hard-light",
-    "difference",
-    "exclusion",
-  ];
-  const branches = blendModes
-    .map((mode, index) => `${index === 0 ? "if" : "else if"} (${blendModeCondition(blendModeRef, mode)}) {
-            blendedSrgb = ${blendColorExpression(mode)};
-          }`)
-    .join("\n");
-
-  // `normal` (blend mode 0) keeps the untouched linear source, so the common path stays bit-exact and
-  // skips the encode/decode round trip entirely. Every other mode blends sRGB-encoded operands and
-  // decodes back to linear before the caller's alpha-over. Mirrors `compositeOver` in math.ts.
   return `let blendSourceLinear = clamp(effectColor.rgb, vec3<f32>(0.0), vec3<f32>(1.0));
-        ${mutableDeclaration("blendedColor", "vec3<f32>", "blendSourceLinear")}
-        if (${blendModeRef} >= ${numberLiteral(0.5)}) {
-          let blendBackdropLinear = clamp(composedColor, vec3<f32>(0.0), vec3<f32>(1.0));
-          let blendBackdrop = ${srgbEncodeExpression("blendBackdropLinear")};
-          let blendSource = ${srgbEncodeExpression("blendSourceLinear")};
-          ${blendSoftLightSetupExpression()}
-          ${mutableDeclaration("blendedSrgb", "vec3<f32>", "blendSource")}
-          ${branches}
-          let blendedSrgbClamped = clamp(blendedSrgb, vec3<f32>(0.0), vec3<f32>(1.0));
-          blendedColor = ${srgbDecodeExpression("blendedSrgbClamped")};
-        }`;
+        let blendBackdropLinear = clamp(composedColor, vec3<f32>(0.0), vec3<f32>(1.0));
+        let blendBackdrop = ${srgbEncodeExpression("blendBackdropLinear")};
+        let blendSource = ${srgbEncodeExpression("blendSourceLinear")};
+        ${mode === "soft-light" ? blendSoftLightSetupExpression() : ""}
+        let blendedSrgb = clamp(${blendColorExpression(mode)}, vec3<f32>(0.0), vec3<f32>(1.0));
+        let blendedColor = ${srgbDecodeExpression("blendedSrgb")};`;
 }
 
 export function composeNodesExpression(
@@ -207,9 +154,6 @@ export function composeNodesExpression(
       const opacityRef = compositionBinding
         ? `${compositionBinding.parameterPrefix}Opacity`
         : numberLiteral(node.opacity / 100);
-      const blendModeRef = compositionBinding
-        ? `${compositionBinding.parameterPrefix}BlendMode`
-        : numberLiteral(blendModeValue(node.blendMode));
       const groupBlock =
         node.type === "group"
           ? `${mutableDeclaration(groupColorName, "vec3<f32>", "vec3<f32>(0.0)")}
@@ -227,7 +171,7 @@ export function composeNodesExpression(
         ${mutableDeclaration("effectColor", "vec4<f32>", "vec4<f32>(0.0)")}
         ${sourceExpression}
         let sourceAlpha = clamp(effectColor.a * ${opacityRef}, 0.0, 1.0);
-        ${blendAssignmentBlock(blendModeRef)}
+        ${blendAssignmentBlock(node.blendMode)}
         composedColor = clamp(
           blendedColor * sourceAlpha + composedColor * (1.0 - sourceAlpha),
           vec3<f32>(0.0),
