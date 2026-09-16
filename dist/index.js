@@ -720,7 +720,11 @@ function Cn(e, t = {}) {
 		let e = ze;
 		return e.z.assign(e.w), e;
 	})(), y = ye(() => {
-		let e = U(1).div(Ue(n.wavelength, U(4))), p = e.mul(n.kr.mul(a)).add(n.km.mul(a)), _ = Be(t.direction ?? He.sub(Te)), v = t.time ?? Ze, y = R(10).add(n.eyeHeight), b = n.up.mul(y), x = U(_.x, z(_.y, 0), _.z), S = x.div(z(Fe(x), 1e-4)), C = R(2).mul(Me(b, S)), w = Me(b, b).sub(i * i), T = R(.5).mul(C.negate().add(Je(z(C.mul(C).sub(w.mul(4)), 0)))), E = L(R(16).mul(R(10).sub(y))), D = Me(S, b).div(y), O = E.mul(d(D));
+		let e = U(1).div(Ue(n.wavelength, U(4))), p = e.mul(n.kr.mul(a)).add(n.km.mul(a)), _ = U(0).toVar();
+		_.assign(Be(t.direction ?? He.sub(Te)));
+		let v = t.time ?? Ze, y = R(10).add(n.eyeHeight), b = n.up.mul(y), x = U(_.x, z(_.y, 0), _.z), S = U(0).toVar();
+		S.assign(x.div(z(Fe(x), 1e-4)));
+		let C = R(2).mul(Me(b, S)), w = Me(b, b).sub(i * i), T = R(.5).mul(C.negate().add(Je(z(C.mul(C).sub(w.mul(4)), 0)))), E = L(R(16).mul(R(10).sub(y))), D = Me(S, b).div(y), O = E.mul(d(D));
 		function k(e) {
 			let t = Be(e.direction), r = e.tint.mul(e.intensity), i = Me(_, t), a = i.negate(), o = e.angularRadius, s = ke(z(Se(Oe(i, -1, 1)).sub(o), 0)), c = Ge(o.greaterThan(0), s, i), l = c.negate(), u = Me(t, n.up), f = R(1).div(t.y.abs().add(.15)), m = H(t.x, t.z).mul(f), h = f, g = L(p.mul(E.mul(d(u))).negate()), v = z(z(g.r, g.g), g.b);
 			return {
@@ -751,7 +755,7 @@ function Cn(e, t = {}) {
 		}).Else(() => {
 			h(S, p, b, T, O, n.samples, A.map((e) => ({
 				dir: e.dir,
-				gate: e.atmosphereRelevant,
+				gate: e.light.intensity.greaterThan(1e-6),
 				frontColor: e.frontColor
 			})));
 		});

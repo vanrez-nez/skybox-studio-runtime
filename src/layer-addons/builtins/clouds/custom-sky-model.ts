@@ -740,9 +740,14 @@ export function createCustomSkyModel(
       .mul(uniforms.kr.mul(FOUR_PI))
       .add(uniforms.km.mul(FOUR_PI));
 
-    const direction = normalize(
-      (inputs.direction ?? positionWorld.sub(cameraPosition)) as any,
-    ) as any;
+    // Materialize branch-shared directions in the outer flow. If these
+    // expressions are left lazy, r186 first emits the flattened ray inside
+    // the fallback loop and later reuses that loop-local temporary after the
+    // LUT/fallback branch. The LUT path then reads an unassigned zero ray.
+    const direction = vec3(0).toVar();
+    direction.assign(
+      normalize((inputs.direction ?? positionWorld.sub(cameraPosition)) as any),
+    );
     const sourceTime = inputs.time ?? time;
 
     // Virtual observer, standing on the chapter's planet under the skybox.
@@ -755,7 +760,8 @@ export function createCustomSkyModel(
     // way. The phase functions still use the true view direction, so the sun
     // stays where it is.
     const flattened = vec3(direction.x, max(direction.y, 0), direction.z);
-    const ray = flattened.div(max(length(flattened), 1e-4));
+    const ray = vec3(0).toVar();
+    ray.assign(flattened.div(max(length(flattened), 1e-4)));
 
     // Distance from the observer to the shell along that ray.
     const b = float(2).mul(dot(eyePos, ray));
@@ -882,7 +888,11 @@ export function createCustomSkyModel(
         uniforms.samples,
         lightContexts.map((ctx) => ({
           dir: ctx.dir,
-          gate: ctx.atmosphereRelevant,
+          // Keep this loop-local predicate distinct from the node reused by
+          // the LUT and post-integral paths. In r186, sharing the same node
+          // lets the loop's generated temporary escape its branch; the LUT
+          // path then reads that unassigned temporary and disables the light.
+          gate: ctx.light.intensity.greaterThan(1e-6),
           frontColor: ctx.frontColor,
         })),
       );
