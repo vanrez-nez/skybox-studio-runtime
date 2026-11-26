@@ -801,7 +801,10 @@ function createStarGlintMaterial(params: SkyboxStarfieldParams) {
     const screen = screenSize as any;
     const worldDir = (modelWorldMatrix as any).mul(vec4(normalize(iDirection) as any, 0.0)).xyz;
     const viewDir = (cameraViewMatrix as any).mul(vec4(worldDir as any, 0.0)).xyz;
-    const clip = (cameraProjectionMatrix as any).mul(vec4(viewDir as any, 1.0));
+    const projected = (cameraProjectionMatrix as any).mul(vec4(viewDir as any, 1.0));
+    // Pin depth to the far plane (z = w), as the skybox mesh does: the unit-distance direction
+    // otherwise sits in front of any near plane above ~1 and the host camera clips every star.
+    const clip = vec4(projected.xy, projected.w, projected.w);
     // Billboard the quad corner by a constant pixel radius (device px = logical px · DPR), expanded
     // in clip space (· clip.w) so the on-screen size is depth-independent.
     const pixelRatio = screen.y.div(max(uRenderHeight, 1.0));

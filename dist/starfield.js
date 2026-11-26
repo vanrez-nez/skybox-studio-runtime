@@ -265,8 +265,8 @@ function tt(e) {
 		transparent: !0
 	});
 	return v.uniforms = n, v.vertexNode = A(() => {
-		let e = P("iDirection", "vec3"), t = P("iRandoms", "vec4"), n = P("iSizeGate", "float"), r = Je(t.x, n, s, o), i = a.mul(r), c = H(Y, De, i).oneMinus(), l = R(R(i, z(L(Te), L(.5), c)).mul(.45), L(.5)), f = u.mul(z(1, r, o)), p = R(R(l, R(R(i.add(f), L(Ee)).mul(.36), L(.5)).mul(U(1e-6, u)).mul(U(1e-6, d))), L(.5)).mul(Oe), v = me.xy, y = he, b = de.mul(q(pe(e), 0)).xyz, x = re.mul(q(b, 0)).xyz, S = ne.mul(q(x, 1)), C = y.y.div(R(m, 1)), w = q(v.mul(p).mul(C).div(y.mul(.5)).mul(S.w), 0, 0);
-		return h.assign(v.mul(p)), g.assign(t), _.assign(n), V(S.w.greaterThan(0), S.add(w), q(2, 2, 2, 1));
+		let e = P("iDirection", "vec3"), t = P("iRandoms", "vec4"), n = P("iSizeGate", "float"), r = Je(t.x, n, s, o), i = a.mul(r), c = H(Y, De, i).oneMinus(), l = R(R(i, z(L(Te), L(.5), c)).mul(.45), L(.5)), f = u.mul(z(1, r, o)), p = R(R(l, R(R(i.add(f), L(Ee)).mul(.36), L(.5)).mul(U(1e-6, u)).mul(U(1e-6, d))), L(.5)).mul(Oe), v = me.xy, y = he, b = de.mul(q(pe(e), 0)).xyz, x = re.mul(q(b, 0)).xyz, S = ne.mul(q(x, 1)), C = q(S.xy, S.w, S.w), w = y.y.div(R(m, 1)), T = q(v.mul(p).mul(w).div(y.mul(.5)).mul(C.w), 0, 0);
+		return h.assign(v.mul(p)), g.assign(t), _.assign(n), V(C.w.greaterThan(0), C.add(T), q(2, 2, 2, 1));
 	})(), v.colorNode = A(() => {
 		let e = ce(h), t = qe(g.x, _, s), n = Je(g.x, _, s, o), m = a.mul(n), v = H(Y * .75, Y, m).oneMinus(), y = H(De, 1.75, m), b = R(m, L(.1)), x = z(1, R(.08, H(0, Y, m)), v), S = R(b.mul(.45), L(.5)), C = I(e.mul(e).negate().div(R(S.mul(S).mul(2), 1e-10))).mul(x), w = u.mul(z(1, n, o)), T = R(R(m.add(w), L(.1)).mul(.36), L(.5)), E = I(e.mul(e).negate().div(R(T.mul(T).mul(2), 1e-10))).mul(y).mul(U(1e-6, u)).mul(U(1e-6, d)), D = z(g.y, R(g.y, t), o.mul(Me)), O = z(g.z, R(g.z, t), o.mul(Ne)), ee = d.mul(z(1, B(O, 8), f)), k = c.mul(z(1, B(D, 3).mul(3), l)), A = Ke(z(.5, g.w, p)).mul(C.add(E.mul(ee))).mul(k), j = ve(i, ge).rgb, M = A.mul(z(K(1), j, r));
 		return q(M, F(R(R(M.r, M.g), M.b), 0, 1));
