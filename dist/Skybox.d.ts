@@ -89,6 +89,25 @@ export declare class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMate
     private buildCloudAtmosphereLutMaterials;
     private disposeCloudAtmosphereLut;
     private disposeCloudAtmosphereLuts;
+    /**
+     * Keep each sun layer's corona LUT on its current seed. Like the atmosphere
+     * LUTs, detection runs per frame here and the bake render is deferred to a
+     * task outside the frame. The shader reads the LUT only while it is within
+     * tolerance of the seed (the per-frame drift always is); after a jump such
+     * as a re-roll it evaluates the fields exactly until the bake lands, so a
+     * stale corona never reaches the screen.
+     */
+    private renderSunCoronaLuts;
+    /** The deferred half of `renderSunCoronaLuts`: renders the LUT between frames. */
+    private bakeSunCoronaLut;
+    /** Drops a sun layer's bake and the LUT textures its (now unbound) uniforms own. */
+    private disposeSunCoronaLut;
+    private disposeSunCoronaLuts;
+    /**
+     * A new renderer: the live uniforms stay bound, but their LUT contents and
+     * the bake materials belong to the old one, so every corona re-bakes.
+     */
+    private resetSunCoronaLuts;
     private syncStarfieldTextures;
     private scheduleStarfieldTextureBake;
     private replaceMaterial;

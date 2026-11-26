@@ -20,7 +20,20 @@
 // not bitwise. Tone mapping is the reference's extended Reinhard, WITHOUT
 // its gamma step — the renderer owns the display transform.
 import * as THREE from "three";
-import { uniform, vec2, wgslFn } from "three/tsl";
+import {
+  atan,
+  float,
+  int,
+  ivec2,
+  max,
+  mix,
+  screenCoordinate,
+  textureLoad,
+  uniform,
+  vec2,
+  vec4,
+  wgslFn,
+} from "three/tsl";
 
 import { clamp, type Rgb, type Rgba } from "../../math";
 import type {
@@ -209,6 +222,145 @@ function litMeasure(
   return lit;
 }
 
+/**
+ * The scattered-light aureole at a point `ds` from the sun centre (and `dm`
+ * from the occluder's, `delta` the angle between them), normalized: the
+ * radial integral over the lit angular measure of rings, inverse-square
+ * kernel averaged over log r. `rMax` is the reach in d-units.
+ */
+function integrateAureole(
+  ds: number,
+  dm: number,
+  delta: number,
+  sunRD: number,
+  occRadiusD: number,
+  rMax: number,
+): Rgb {
+  const rMin = Math.max(0.25 * EDGE_AA, 1e-7);
+
+  // radii where the integrand kinks: a ring of that radius is exactly
+  // tangent to one of the disks, either from inside or from outside
+  const breakpoints: number[] = [];
+  for (let k = 1; k <= SHELLS; k += 1) {
+    const shellRadius = (k / SHELLS) * sunRD;
+    breakpoints.push(clamp(Math.abs(ds - shellRadius), rMin, rMax));
+    breakpoints.push(clamp(ds + shellRadius, rMin, rMax));
+  }
+  breakpoints.push(clamp(Math.abs(dm - occRadiusD), rMin, rMax));
+  breakpoints.push(clamp(dm + occRadiusD, rMin, rMax));
+  breakpoints.sort((first, second) => first - second);
+
+  // inverse square kernel makes the radial integral an average over log r,
+  // so each smooth segment is weighted by its own span in log r
+  const aureole: [number, number, number] = [0, 0, 0];
+  let total = 0;
+  let prev = rMin;
+  for (let i = 0; i <= BREAKPOINTS; i += 1) {
+    const next = i < BREAKPOINTS ? breakpoints[i] : rMax;
+    if (next > prev) {
+      const logWidth = Math.log(next / prev);
+      for (let s = 0; s < SUBSAMPLES; s += 1) {
+        const f = (s + 0.5) / SUBSAMPLES;
+        const r = prev * Math.exp(logWidth * f);
+        // taper the kernel to zero over the last two octaves instead of
+        // truncating it, so the edge of its support is not a visible edge
+        const w = 1 - smoothstep(0.25 * rMax, rMax, r);
+        const dw = (w * logWidth) / SUBSAMPLES;
+        const lit = litMeasure(r, ds, dm, sunRD, occRadiusD, delta);
+        aureole[0] += lit[0] * dw;
+        aureole[1] += lit[1] * dw;
+        aureole[2] += lit[2] * dw;
+        total += dw;
+      }
+      prev = next;
+    }
+  }
+  const norm = Math.max(total, 1e-6) * TAU;
+
+  return [aureole[0] / norm, aureole[1] / norm, aureole[2] / norm];
+}
+
+// --- Aureole LUT (GPU fast path while no occluder is active) ---
+
+/**
+ * Without an active occluder the occluder sits at the centre with zero
+ * radius, so the aureole depends on `ds` alone. The GPU reads it from this
+ * table instead of running the radial integral per pixel; the integral stays
+ * the source of truth (the table is baked from it) and still runs during an
+ * eclipse.
+ */
+export const AUREOLE_LUT_SIZE = 2048;
+
+/** Distance (d-units) of the LUT's last texel: beyond reach + photosphere radius no ring of radius
+ * <= reach reaches the disk, so the aureole is exactly zero there. */
+function aureoleLutRange(sunRD: number, rMax: number) {
+  return rMax + sunRD;
+}
+
+function bakeAureoleLut(texture: THREE.DataTexture, sunRD: number, rMax: number) {
+  const data = texture.image.data as Float32Array;
+  const range = aureoleLutRange(sunRD, rMax);
+  const last = AUREOLE_LUT_SIZE - 1;
+
+  for (let i = 0; i <= last; i += 1) {
+    const ds = (i / last) * range;
+    // occluder inactive: dm = ds and the two centre directions coincide (delta = 0)
+    const aureole = integrateAureole(ds, ds, 0, sunRD, 0, rMax);
+
+    data[4 * i] = aureole[0];
+    data[4 * i + 1] = aureole[1];
+    data[4 * i + 2] = aureole[2];
+    data[4 * i + 3] = 1;
+  }
+
+  texture.needsUpdate = true;
+}
+
+function createAureoleLut() {
+  const texture = new THREE.DataTexture(
+    new Float32Array(AUREOLE_LUT_SIZE * 4),
+    AUREOLE_LUT_SIZE,
+    1,
+    THREE.RGBAFormat,
+    THREE.FloatType,
+  );
+
+  // read with textureLoad + manual interpolation: float32 is not filterable everywhere
+  texture.minFilter = THREE.NearestFilter;
+  texture.magFilter = THREE.NearestFilter;
+  texture.generateMipmaps = false;
+
+  return texture;
+}
+
+/**
+ * Texels per row of the corona LUT (the angular noise fields over a full turn). The finest field,
+ * the plumes' third octave, has ~670 noise cells per turn, so this gives ~12 texels per cell.
+ * 8192 is WebGPU's default maximum texture width.
+ */
+export const CORONA_LUT_SIZE = 8192;
+
+/**
+ * Seed distance the corona LUT may lag behind before the shader stops reading it: the drift
+ * (0.02/s) re-bakes every frame and lags at most a frame, far inside this; a re-roll jumps far
+ * past it, so that frame evaluates the fields exactly while the LUT catches up.
+ */
+export const CORONA_LUT_SEED_TOLERANCE = 0.002;
+
+function createCoronaLut() {
+  const target = new THREE.RenderTarget(CORONA_LUT_SIZE, 2, {
+    depthBuffer: false,
+    generateMipmaps: false,
+    magFilter: THREE.NearestFilter,
+    minFilter: THREE.NearestFilter,
+    type: THREE.FloatType,
+  });
+
+  return target;
+}
+
+const aureoleLutKeyOf = (sunRD: number, rMax: number) => `${sunRD}|${rMax}`;
+
 export function sampleSunLayer(direction: Rgb, params: SkyboxSunParams, time = 0): Rgba {
   const sun = normalizeSunParams(params);
   const geometry = computeSunEclipseGeometry(sun);
@@ -246,47 +398,14 @@ export function sampleSunLayer(direction: Rgb, params: SkyboxSunParams, time = 0
     );
   }
 
-  const rMax = sun.aureoleReach * sunRD;
-  const rMin = Math.max(0.25 * EDGE_AA, 1e-7);
-
-  // radii where the integrand kinks: a ring of that radius is exactly
-  // tangent to one of the disks, either from inside or from outside
-  const breakpoints: number[] = [];
-  for (let k = 1; k <= SHELLS; k += 1) {
-    const shellRadius = (k / SHELLS) * sunRD;
-    breakpoints.push(clamp(Math.abs(ds - shellRadius), rMin, rMax));
-    breakpoints.push(clamp(ds + shellRadius, rMin, rMax));
-  }
-  breakpoints.push(clamp(Math.abs(dm - geometry.occRadiusD), rMin, rMax));
-  breakpoints.push(clamp(dm + geometry.occRadiusD, rMin, rMax));
-  breakpoints.sort((first, second) => first - second);
-
-  // inverse square kernel makes the radial integral an average over log r,
-  // so each smooth segment is weighted by its own span in log r
-  const aureole: [number, number, number] = [0, 0, 0];
-  let total = 0;
-  let prev = rMin;
-  for (let i = 0; i <= BREAKPOINTS; i += 1) {
-    const next = i < BREAKPOINTS ? breakpoints[i] : rMax;
-    if (next > prev) {
-      const logWidth = Math.log(next / prev);
-      for (let s = 0; s < SUBSAMPLES; s += 1) {
-        const f = (s + 0.5) / SUBSAMPLES;
-        const r = prev * Math.exp(logWidth * f);
-        // taper the kernel to zero over the last two octaves instead of
-        // truncating it, so the edge of its support is not a visible edge
-        const w = 1 - smoothstep(0.25 * rMax, rMax, r);
-        const dw = (w * logWidth) / SUBSAMPLES;
-        const lit = litMeasure(r, ds, dm, sunRD, geometry.occRadiusD, delta);
-        aureole[0] += lit[0] * dw;
-        aureole[1] += lit[1] * dw;
-        aureole[2] += lit[2] * dw;
-        total += dw;
-      }
-      prev = next;
-    }
-  }
-  const norm = Math.max(total, 1e-6) * TAU;
+  const aureole = integrateAureole(
+    ds,
+    dm,
+    delta,
+    sunRD,
+    geometry.occRadiusD,
+    sun.aureoleReach * sunRD,
+  );
 
   // the moon blocks the corona as it blocks everything else
   let corona: Rgb = [0, 0, 0];
@@ -300,7 +419,7 @@ export function sampleSunLayer(direction: Rgb, params: SkyboxSunParams, time = 0
   for (let channel = 0; channel < 3; channel += 1) {
     const disk = (1 - LIMB[channel] * (1 - mu)) * diskFactor;
     const linear =
-      (disk + (sun.aureoleStrength * aureole[channel]) / norm) * exposureScale +
+      (disk + sun.aureoleStrength * aureole[channel]) * exposureScale +
       corona[channel] * coronaScale;
     // extended Reinhard: linear where the corona lives, compressive where the
     // disk lives, so limb and streamers can be on screen at the same time.
@@ -365,32 +484,28 @@ const sunFbmFn = wgslFn(
   [sunVnoiseFn] as any[],
 );
 
-const sunCoronaFn = wgslFn(
+// The corona's radial shaping, given its angular noise fields: nS (streamers, sampled at the
+// leaned angle), reachN (streamer reach), nP (plumes) and holesN (coronal holes). Shared by the
+// exact path below and the LUT path, so both shape the corona with the same math.
+const sunCoronaShapeFn = wgslFn(
   `
-  fn skyboxStudioSunCorona(
+  fn skyboxStudioSunCoronaShape(
     phi: f32,
     x: f32,
-    seed: f32,
+    nS: f32,
+    reachN: f32,
+    nP: f32,
+    holesN: f32,
     axis: f32,
     structure: f32
   ) -> vec3<f32> {
-    let lx = log(x);
-    let unit = vec2<f32>(cos(phi), sin(phi));
-
-    let driftN = skyboxStudioSunFbm(unit * 4.0 + vec2<f32>(seed + 77.0, seed * 1.9), 2);
-    let lean = (driftN - 0.5) * 0.14 * (1.0 - exp(-2.0 * lx));
-
-    let leaned = vec2<f32>(cos(phi + lean), sin(phi + lean));
-    let nS = skyboxStudioSunFbm(leaned * 4.0 + vec2<f32>(seed, 1.7 * seed), 4);
     let ridgeS = pow(1.0 - abs(2.0 * nS - 1.0), 3.0);
-    let reach = 2.5 + 8.0 * skyboxStudioSunFbm(unit * 4.0 + vec2<f32>(seed + 31.0, seed - 12.0), 2);
+    let reach = 2.5 + 8.0 * reachN;
     var streamer = ridgeS * (1.0 - smoothstep(0.4 * reach, reach, x));
 
-    let nP = skyboxStudioSunFbm(unit * 26.0 + vec2<f32>(7.0 + 1.3 * seed, seed), 3);
     var plume = pow(1.0 - abs(2.0 * nP - 1.0), 4.0) * (1.0 - smoothstep(1.08, 2.2, x));
 
-    let holes = smoothstep(0.18, 0.72,
-      skyboxStudioSunFbm(unit * 2.0 + vec2<f32>(seed + 50.0, seed * 0.7), 2));
+    let holes = smoothstep(0.18, 0.72, holesN);
 
     let ca = abs(cos(phi - axis));
     let sa = abs(sin(phi - axis));
@@ -406,7 +521,69 @@ const sunCoronaFn = wgslFn(
     return vec3<f32>(1.0, 0.985, 0.96) * (f + k1 + k2) * 0.000001;
   }
 `,
+);
+
+// The corona's angular noise fields, as WGSL expressions of a unit direction `u` (cos, sin of the
+// angle) and `seed`. Shared by the exact path and the LUT bake so both evaluate the same noise.
+const CORONA_FIELD = {
+  drift: (u: string) => `skyboxStudioSunFbm(${u} * 4.0 + vec2<f32>(seed + 77.0, seed * 1.9), 2)`,
+  holes: (u: string) => `skyboxStudioSunFbm(${u} * 2.0 + vec2<f32>(seed + 50.0, seed * 0.7), 2)`,
+  plume: (u: string) => `skyboxStudioSunFbm(${u} * 26.0 + vec2<f32>(7.0 + 1.3 * seed, seed), 3)`,
+  reach: (u: string) => `skyboxStudioSunFbm(${u} * 4.0 + vec2<f32>(seed + 31.0, seed - 12.0), 2)`,
+  streamer: (u: string) => `skyboxStudioSunFbm(${u} * 4.0 + vec2<f32>(seed, 1.7 * seed), 4)`,
+};
+
+// Ray lean at distance x (solar radii) for a drift noise value: each ray leans by its own signed
+// amount, saturating within a couple of radii. exp(-2 log x) = x^-2.
+const coronaLeanWgsl = (driftN: string, x: string) =>
+  `(${driftN} - 0.5) * 0.14 * (1.0 - exp(-2.0 * log(${x})))`;
+
+// One texel of the corona LUT: row 0 holds (driftN, nS, reachN, nP) and row 1 (holesN) at angle
+// phi. nS depends on the angle alone, so the live shader reads it back at the leaned angle.
+const sunCoronaFieldsFn = wgslFn(
+  `
+  fn skyboxStudioSunCoronaFields(phi: f32, seed: f32, row: f32) -> vec4<f32> {
+    let unit = vec2<f32>(cos(phi), sin(phi));
+    if (row < 0.5) {
+      return vec4<f32>(
+        ${CORONA_FIELD.drift("unit")},
+        ${CORONA_FIELD.streamer("unit")},
+        ${CORONA_FIELD.reach("unit")},
+        ${CORONA_FIELD.plume("unit")}
+      );
+    }
+    return vec4<f32>(${CORONA_FIELD.holes("unit")}, 0.0, 0.0, 0.0);
+  }
+`,
   [sunFbmFn] as any[],
+);
+
+// The exact corona: evaluates the angular fields per pixel. Used until the corona LUT is baked.
+const sunCoronaFn = wgslFn(
+  `
+  fn skyboxStudioSunCorona(
+    phi: f32,
+    x: f32,
+    seed: f32,
+    axis: f32,
+    structure: f32
+  ) -> vec3<f32> {
+    let unit = vec2<f32>(cos(phi), sin(phi));
+    let lean = ${coronaLeanWgsl(CORONA_FIELD.drift("unit"), "x")};
+    let leaned = vec2<f32>(cos(phi + lean), sin(phi + lean));
+    return skyboxStudioSunCoronaShape(
+      phi,
+      x,
+      ${CORONA_FIELD.streamer("leaned")},
+      ${CORONA_FIELD.reach("unit")},
+      ${CORONA_FIELD.plume("unit")},
+      ${CORONA_FIELD.holes("unit")},
+      axis,
+      structure
+    );
+  }
+`,
+  [sunFbmFn, sunCoronaShapeFn] as any[],
 );
 
 const sunArcHalfFn = wgslFn(`
@@ -477,12 +654,20 @@ const sunSampleFn = wgslFn(
     eclipseActive: f32,
     occLocalX: f32,
     occLocalY: f32,
-    occRadiusD: f32
+    occRadiusD: f32,
+    lutAureole: vec3<f32>,
+    useCoronaLut: f32,
+    coronaFields: vec4<f32>
   ) -> vec4<f32> {
     let sunCenter = normalize(centerDirection);
     let tangentX = normalize(cross(vec3<f32>(0.0, 1.0, 0.0), sunCenter));
     let tangentY = normalize(cross(sunCenter, tangentX));
     let facing = select(0.0, 1.0, dot(normalize(direction), sunCenter) > 0.0);
+    // The back hemisphere comes out as exactly vec4(0) (every term is scaled by facing), so skip
+    // the work there.
+    if (facing < 0.5) {
+      return vec4<f32>(0.0);
+    }
     let denom = max(dot(normalize(direction), sunCenter), 0.000001);
     let p = vec2<f32>(
       dot(normalize(direction), tangentX) / denom / max(radius, 0.0001),
@@ -502,59 +687,78 @@ const sunSampleFn = wgslFn(
     let diskFactor = sunMask * (1.0 - moonMask);
     let disk = (vec3<f32>(1.0) - LIMB * (1.0 - mu)) * diskFactor;
 
-    var delta = 0.0;
-    if (ds > 0.000000001 && dm > 0.000000001) {
-      delta = acos(clamp(dot(-p / ds, (occPos - p) / dm), -1.0, 1.0));
-    }
-
-    let rMax = reachD;
-    let rMin = max(0.25 * e, 0.0000001);
-
-    var bp: array<f32, 10>;
-    for (var k: i32 = 1; k <= 4; k++) {
-      let shellRadius = (f32(k) / 4.0) * sunRD;
-      bp[2 * (k - 1)] = clamp(abs(ds - shellRadius), rMin, rMax);
-      bp[2 * (k - 1) + 1] = clamp(ds + shellRadius, rMin, rMax);
-    }
-    bp[8] = clamp(abs(dm - occRadiusD), rMin, rMax);
-    bp[9] = clamp(dm + occRadiusD, rMin, rMax);
-
-    for (var i: i32 = 1; i < 10; i++) {
-      let key = bp[i];
-      var j: i32 = i - 1;
-      loop {
-        if (j < 0) { break; }
-        if (bp[j] <= key) { break; }
-        bp[j + 1] = bp[j];
-        j = j - 1;
+    // Without an occluder the aureole is radial: read the CPU-baked LUT (lutAureole). The radial
+    // integral below runs only while an eclipse is active (eclipseActive is uniform, so every
+    // pixel takes the same branch), and only within reach of the disk.
+    var aureole = lutAureole;
+    if (eclipseActive > 0.5 && ds >= reachD + sunRD) {
+      // No ring of radius <= reach reaches the disk from this far out: the integral is exactly 0.
+      aureole = vec3<f32>(0.0);
+    } else if (eclipseActive > 0.5) {
+      var delta = 0.0;
+      if (ds > 0.000000001 && dm > 0.000000001) {
+        delta = acos(clamp(dot(-p / ds, (occPos - p) / dm), -1.0, 1.0));
       }
-      bp[j + 1] = key;
-    }
 
-    var aureole = vec3<f32>(0.0);
-    var total = 0.0;
-    var prev = rMin;
-    for (var i: i32 = 0; i <= 10; i++) {
-      var next = rMax;
-      if (i < 10) { next = bp[i]; }
-      if (next > prev) {
-        let logWidth = log(next / prev);
-        for (var s: i32 = 0; s < 6; s++) {
-          let f = (f32(s) + 0.5) / 6.0;
-          let r = prev * exp(logWidth * f);
-          let w = 1.0 - smoothstep(0.25 * rMax, rMax, r);
-          let dw = w * logWidth / 6.0;
-          aureole = aureole + skyboxStudioSunLitMeasure(r, ds, dm, sunRD, occRadiusD, delta) * dw;
-          total = total + dw;
+      let rMax = reachD;
+      let rMin = max(0.25 * e, 0.0000001);
+
+      var bp: array<f32, 10>;
+      for (var k: i32 = 1; k <= 4; k++) {
+        let shellRadius = (f32(k) / 4.0) * sunRD;
+        bp[2 * (k - 1)] = clamp(abs(ds - shellRadius), rMin, rMax);
+        bp[2 * (k - 1) + 1] = clamp(ds + shellRadius, rMin, rMax);
+      }
+      bp[8] = clamp(abs(dm - occRadiusD), rMin, rMax);
+      bp[9] = clamp(dm + occRadiusD, rMin, rMax);
+
+      for (var i: i32 = 1; i < 10; i++) {
+        let key = bp[i];
+        var j: i32 = i - 1;
+        loop {
+          if (j < 0) { break; }
+          if (bp[j] <= key) { break; }
+          bp[j + 1] = bp[j];
+          j = j - 1;
         }
-        prev = next;
+        bp[j + 1] = key;
       }
+
+      var integral = vec3<f32>(0.0);
+      var total = 0.0;
+      var prev = rMin;
+      for (var i: i32 = 0; i <= 10; i++) {
+        var next = rMax;
+        if (i < 10) { next = bp[i]; }
+        if (next > prev) {
+          let logWidth = log(next / prev);
+          for (var s: i32 = 0; s < 6; s++) {
+            let f = (f32(s) + 0.5) / 6.0;
+            let r = prev * exp(logWidth * f);
+            let w = 1.0 - smoothstep(0.25 * rMax, rMax, r);
+            let dw = w * logWidth / 6.0;
+            integral = integral + skyboxStudioSunLitMeasure(r, ds, dm, sunRD, occRadiusD, delta) * dw;
+            total = total + dw;
+          }
+          prev = next;
+        }
+      }
+      aureole = integral / (max(total, 0.000001) * 6.28318530718);
     }
-    aureole = aureole / (max(total, 0.000001) * 6.28318530718);
 
     var corona = vec3<f32>(0.0);
     if (ds > 0.000000001) {
-      corona = skyboxStudioSunCorona(atan2(p.y, p.x), max(ds / sunRD, 1.0), seed, axis, coronaStructure);
+      let phi = atan2(p.y, p.x);
+      let x = max(ds / sunRD, 1.0);
+      // coronaFields = (nS, reachN, nP, holesN) read from the baked corona LUT; until it lands
+      // (or right after the seed jumps) the fields are evaluated here instead.
+      if (useCoronaLut > 0.5) {
+        corona = skyboxStudioSunCoronaShape(
+          phi, x, coronaFields.x, coronaFields.y, coronaFields.z, coronaFields.w, axis, coronaStructure
+        );
+      } else {
+        corona = skyboxStudioSunCorona(phi, x, seed, axis, coronaStructure);
+      }
     }
 
     var c = (disk + aureoleStrength * aureole) * exp2(exposure)
@@ -566,8 +770,99 @@ const sunSampleFn = wgslFn(
     return vec4<f32>(c / max(alpha, 0.00001), alpha);
   }
 `,
-  [sunLitMeasureFn, sunCoronaFn] as any[],
+  [sunLitMeasureFn, sunCoronaFn, sunCoronaShapeFn] as any[],
 );
+
+// Position on the sun's tangent plane in d-units: the same projection skyboxStudioSunSample starts
+// with, computed up front so the LUTs can be read before the sample runs.
+const sunLocalFn = wgslFn(`
+  fn skyboxStudioSunLocal(direction: vec3<f32>, centerDirection: vec3<f32>, radius: f32) -> vec2<f32> {
+    let sunCenter = normalize(centerDirection);
+    let tangentX = normalize(cross(vec3<f32>(0.0, 1.0, 0.0), sunCenter));
+    let tangentY = normalize(cross(sunCenter, tangentX));
+    let d = normalize(direction);
+    let denom = max(dot(d, sunCenter), 0.000001);
+    return vec2<f32>(
+      dot(d, tangentX) / denom / max(radius, 0.0001),
+      dot(d, tangentY) / denom / max(radius, 0.0001)
+    );
+  }
+`);
+
+/** The un-eclipsed aureole at `ds`, linearly interpolated between the LUT's two nearest texels. */
+function sampleAureoleLut(sunUniform: SunUniformNodes, ds: any) {
+  const last = AUREOLE_LUT_SIZE - 1;
+  const x = ds.div(sunUniform.aureoleLutRange).mul(last).clamp(0, last);
+  const i0 = x.floor();
+  const i1 = i0.add(1).min(last);
+  const a0 = textureLoad(sunUniform.aureoleLut, ivec2(i0.toInt(), int(0))).xyz;
+  const a1 = textureLoad(sunUniform.aureoleLut, ivec2(i1.toInt(), int(0))).xyz;
+
+  return mix(a0, a1, x.sub(i0));
+}
+
+/**
+ * The corona's angular fields at angle `theta` from LUT row `row`, linearly interpolated between
+ * the two nearest texels and wrapping around the circle. Texel i holds angle -PI + TAU * i / N.
+ */
+function sampleCoronaLut(sunUniform: SunUniformNodes, theta: any, row: number) {
+  const u = theta.add(Math.PI).div(TAU).fract().mul(CORONA_LUT_SIZE);
+  const i0 = u.floor();
+  const i1 = i0.add(1).mod(CORONA_LUT_SIZE);
+  const a0 = textureLoad(sunUniform.coronaLut.texture, ivec2(i0.toInt(), int(row)));
+  const a1 = textureLoad(sunUniform.coronaLut.texture, ivec2(i1.toInt(), int(row)));
+
+  return mix(a0, a1, u.sub(i0));
+}
+
+/** (nS, reachN, nP, holesN) for the pixel at tangent-plane position `p`, from the corona LUT. */
+function coronaFieldsFromLut(sunUniform: SunUniformNodes, p: any) {
+  const phi = atan(p.y, p.x);
+  const x = max(p.length().div(sunUniform.sunRadiusD), 1);
+  const row0 = sampleCoronaLut(sunUniform, phi, 0);
+  // same lean as the exact path: (driftN - 0.5) * 0.14 * (1 - x^-2)
+  const lean = row0.x.sub(0.5).mul(0.14).mul(float(1).sub(x.pow(-2)));
+  const nS = sampleCoronaLut(sunUniform, phi.add(lean), 0).y;
+  const holesN = sampleCoronaLut(sunUniform, phi, 1).x;
+
+  return vec4(nS, row0.z, row0.w, holesN);
+}
+
+/**
+ * Bake material for a sun layer's corona LUT: one fragment per texel, each evaluating the angular
+ * fields with the same WGSL the exact path runs. It has its own seed uniform (never share uniform
+ * nodes between compiled materials), copied in by `sync`, which returns the seed it baked.
+ */
+export function createSunCoronaLutBake(sunUniform: SunUniformNodes) {
+  const bakeSeed = uniform(0);
+  const texel = screenCoordinate.xy.floor();
+  const phi = texel.x.mul(TAU / CORONA_LUT_SIZE).sub(Math.PI);
+  const colorNode = (sunCoronaFieldsFn as any)({ phi, row: texel.y, seed: bakeSeed });
+
+  return {
+    colorNode,
+    sync: () => {
+      const seed = (sunUniform.seed as any).value as number;
+
+      (bakeSeed as any).value = seed;
+      return seed;
+    },
+  };
+}
+
+/**
+ * Points the shader at the corona LUT while it holds the current seed (within tolerance), else at
+ * the exact fields. Returns whether the LUT needs a bake for the current seed.
+ */
+export function updateSunCoronaLutUse(sunUniform: SunUniformNodes) {
+  const seed = (sunUniform.seed as any).value as number;
+  const baked = sunUniform.coronaLutSeed;
+  const fresh = baked !== null && Math.abs(seed - baked) <= CORONA_LUT_SEED_TOLERANCE;
+
+  (sunUniform.useCoronaLut as any).value = fresh ? 1 : 0;
+
+  return baked !== seed;
+}
 
 // --- Shared GPU values ---
 
@@ -600,13 +895,22 @@ function sunShaderValues(params: SkyboxSunParams) {
 function createSunUniformNodes(bindings: SunLayerShaderBinding[]) {
   return bindings.map((binding): SunUniformNodes => {
     const values = sunShaderValues(binding.layer.params);
+    const aureoleLut = createAureoleLut();
+
+    bakeAureoleLut(aureoleLut, values.sunRadiusD, values.reachD);
 
     return {
+      aureoleLut,
+      coronaLut: createCoronaLut(),
+      coronaLutSeed: null,
+      aureoleLutKey: aureoleLutKeyOf(values.sunRadiusD, values.reachD),
+      aureoleLutRange: uniform(aureoleLutRange(values.sunRadiusD, values.reachD)),
       aureoleStrength: uniform(values.aureoleStrength),
       centerDirection: uniform(values.centerDirection),
       coronaAxis: uniform(values.coronaAxis),
       coronaGain: uniform(values.coronaGain),
       coronaStructure: uniform(values.coronaStructure),
+      useCoronaLut: uniform(0),
       eclipseActive: uniform(values.eclipseActive),
       exposure: uniform(values.exposure),
       layerId: binding.layer.id,
@@ -633,6 +937,15 @@ function applySunLayerParamsToUniformNodes(
   }
 
   const values = sunShaderValues(layer.params);
+  const lutKey = aureoleLutKeyOf(values.sunRadiusD, values.reachD);
+
+  // Only radius and reach change the aureole's shape; moving the sun or tweaking anything else
+  // leaves the LUT as it is.
+  if (lutKey !== sunUniforms.aureoleLutKey) {
+    bakeAureoleLut(sunUniforms.aureoleLut, values.sunRadiusD, values.reachD);
+    sunUniforms.aureoleLutKey = lutKey;
+    (sunUniforms.aureoleLutRange as any).value = aureoleLutRange(values.sunRadiusD, values.reachD);
+  }
 
   (sunUniforms.aureoleStrength as any).value = values.aureoleStrength;
   (sunUniforms.centerDirection as any).value.copy(values.centerDirection);
@@ -711,6 +1024,11 @@ const sunWebGpuAdapter: BuiltInWebGpuLayerAdapter<"sun", SunLayerShaderBinding, 
     const sampleNodesByParameterName = Object.fromEntries(
       bindings.map((binding) => {
         const sunUniform = uniforms[binding.index];
+        const p = (sunLocalFn as any)({
+          direction,
+          centerDirection: sunUniform.centerDirection,
+          radius: sunUniform.radius,
+        });
         const sampleNode = (sunSampleFn as any)({
           direction,
           centerDirection: sunUniform.centerDirection,
@@ -727,6 +1045,9 @@ const sunWebGpuAdapter: BuiltInWebGpuLayerAdapter<"sun", SunLayerShaderBinding, 
           occLocalX: sunUniform.occLocalX,
           occLocalY: sunUniform.occLocalY,
           occRadiusD: sunUniform.occRadiusD,
+          lutAureole: sampleAureoleLut(sunUniform, p.length()),
+          useCoronaLut: sunUniform.useCoronaLut,
+          coronaFields: coronaFieldsFromLut(sunUniform, p),
         });
 
         return [binding.parameterName, sampleNode];

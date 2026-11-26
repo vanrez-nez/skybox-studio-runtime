@@ -57,8 +57,13 @@ import type {
   RuntimeMaterial,
   SkyboxEditorImageState,
   SkyboxEditorLayerState,
+  SunUniformNodes,
   SupportedRenderer,
 } from "./skybox/types";
+import {
+  createSunCoronaLutBake,
+  updateSunCoronaLutUse,
+} from "./layer-addons/builtins/sun";
 import {
   createBakedMaterialFromTexture,
   createMaterialTopologyKey,
@@ -103,6 +108,13 @@ type CloudAtmosphereLutEntry = {
 };
 
 const ATMOSPHERE_LUT_GEOMETRY = new THREE.PlaneGeometry(2, 2);
+
+type SunCoronaLutEntry = {
+  bake: { material: NodeMaterial; scene: THREE.Scene; sync: () => number } | null;
+  bakePending: boolean;
+  /** The live material's uniforms for the layer; they own the LUT textures. */
+  uniforms: SunUniformNodes;
+};
 
 function maxAbsElementDelta(a: THREE.Matrix4, b: THREE.Matrix4): number {
   let max = 0;
@@ -168,6 +180,7 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
       // `renderStarfieldGlintTargets` early-returns and nothing touches the skybox per frame.
       this.disposeStarfieldGlints();
       this.disposeCloudAtmosphereLuts();
+      this.disposeSunCoronaLuts();
       this.replaceMaterial(material);
       this.#materialTopologyKey = null;
     },
@@ -206,6 +219,9 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
   // `renderCloudAtmosphereLuts`).
   #cloudAtmosphereLuts = new Map<string, CloudAtmosphereLutEntry>();
   #cloudAtmosphereLutCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  // Per-sun-layer corona LUT bakes, re-run between frames whenever the corona
+  // seed moves (see `renderSunCoronaLuts`).
+  #sunCoronaLuts = new Map<string, SunCoronaLutEntry>();
   // Whether this renderer's bake→sample round trip flips rows; resolved once
   // per renderer by the shared orientation probe. Null until it lands — the
   // model's in-graph loop fallback renders exact frames in the meantime.
@@ -232,6 +248,7 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
     // Refresh invalidated Starfield targets immediately before the sky composition samples them.
     this.onBeforeRender = ((renderer: unknown, _scene: unknown, camera: unknown) => {
       this.renderCloudAtmosphereLuts(renderer);
+      this.renderSunCoronaLuts();
       this.renderStarfieldGlintTargets(renderer, camera as THREE.Camera);
     }) as THREE.Mesh["onBeforeRender"];
   }
@@ -266,6 +283,7 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
     // LUT targets belong to the previous renderer, and row orientation is a
     // per-renderer property — both re-resolve against the new one.
     this.disposeCloudAtmosphereLuts();
+    this.resetSunCoronaLuts();
     this.#equirectFlipV = null;
     return this;
   }
@@ -985,6 +1003,163 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
     });
   }
 
+  /**
+   * Keep each sun layer's corona LUT on its current seed. Like the atmosphere
+   * LUTs, detection runs per frame here and the bake render is deferred to a
+   * task outside the frame. The shader reads the LUT only while it is within
+   * tolerance of the seed (the per-frame drift always is); after a jump such
+   * as a re-roll it evaluates the fields exactly until the bake lands, so a
+   * stale corona never reaches the screen.
+   */
+  private renderSunCoronaLuts() {
+    if (resolveRenderMode(this.#renderMode) !== "dynamic") {
+      return;
+    }
+
+    const layerRuntime = this.material.userData.webGpuLayerRuntime as
+      | { adapters: Map<string, { uniforms: unknown }> }
+      | undefined;
+    const sunUniforms =
+      (layerRuntime?.adapters?.get("sun")?.uniforms as SunUniformNodes[] | undefined) ?? [];
+
+    for (const uniforms of sunUniforms) {
+      let entry = this.#sunCoronaLuts.get(uniforms.layerId);
+
+      // A material rebuild creates fresh uniforms (and LUT textures); the old
+      // ones are no longer bound anywhere.
+      if (entry && entry.uniforms !== uniforms) {
+        this.disposeSunCoronaLut(uniforms.layerId);
+        entry = undefined;
+      }
+
+      if (!entry) {
+        entry = { bake: null, bakePending: false, uniforms };
+        this.#sunCoronaLuts.set(uniforms.layerId, entry);
+      }
+
+      if (updateSunCoronaLutUse(uniforms) && !entry.bakePending) {
+        const layerId = uniforms.layerId;
+
+        entry.bakePending = true;
+        setTimeout(() => {
+          this.bakeSunCoronaLut(layerId);
+        }, 0);
+      }
+    }
+
+    // A removed sun layer leaves a stale entry holding GPU textures.
+    if (this.#sunCoronaLuts.size > sunUniforms.length) {
+      const liveIds = new Set(sunUniforms.map((uniforms) => uniforms.layerId));
+
+      Array.from(this.#sunCoronaLuts.keys()).forEach((layerId) => {
+        if (!liveIds.has(layerId)) {
+          this.disposeSunCoronaLut(layerId);
+        }
+      });
+    }
+  }
+
+  /** The deferred half of `renderSunCoronaLuts`: renders the LUT between frames. */
+  private bakeSunCoronaLut(layerId: string) {
+    const entry = this.#sunCoronaLuts.get(layerId);
+
+    if (!entry) {
+      return;
+    }
+
+    entry.bakePending = false;
+
+    if (resolveRenderMode(this.#renderMode) !== "dynamic") {
+      return;
+    }
+
+    const gpu = this.#renderer as unknown as {
+      autoClear: boolean;
+      getRenderTarget: () => THREE.RenderTarget | null;
+      render: (scene: THREE.Scene, camera: THREE.Camera) => void;
+      setRenderTarget: (target: THREE.RenderTarget | null) => void;
+      toneMapping?: THREE.ToneMapping;
+    } | null;
+
+    if (!gpu || typeof gpu.setRenderTarget !== "function") {
+      return;
+    }
+
+    if (!entry.bake) {
+      const { colorNode, sync } = createSunCoronaLutBake(entry.uniforms);
+      const material = new NodeMaterial();
+
+      // NoBlending: an opaque NormalBlending material forces alpha to 1, and
+      // alpha carries a field.
+      material.blending = THREE.NoBlending;
+      material.depthTest = false;
+      material.depthWrite = false;
+      material.side = THREE.DoubleSide;
+      material.colorNode = colorNode;
+
+      const scene = new THREE.Scene();
+
+      scene.add(new THREE.Mesh(ATMOSPHERE_LUT_GEOMETRY, material));
+      entry.bake = { material, scene, sync };
+    }
+
+    const previousTarget = gpu.getRenderTarget();
+    const previousAutoClear = gpu.autoClear;
+    const previousToneMapping = gpu.toneMapping;
+
+    if (previousToneMapping !== undefined) {
+      gpu.toneMapping = THREE.NoToneMapping;
+    }
+    gpu.autoClear = true;
+
+    const seed = entry.bake.sync();
+
+    gpu.setRenderTarget(entry.uniforms.coronaLut);
+    gpu.render(entry.bake.scene, this.#cloudAtmosphereLutCamera);
+    gpu.setRenderTarget(previousTarget);
+    gpu.autoClear = previousAutoClear;
+    if (previousToneMapping !== undefined) {
+      gpu.toneMapping = previousToneMapping;
+    }
+
+    entry.uniforms.coronaLutSeed = seed;
+    updateSunCoronaLutUse(entry.uniforms);
+  }
+
+  /** Drops a sun layer's bake and the LUT textures its (now unbound) uniforms own. */
+  private disposeSunCoronaLut(layerId: string) {
+    const entry = this.#sunCoronaLuts.get(layerId);
+
+    if (!entry) {
+      return;
+    }
+
+    entry.bake?.material.dispose();
+    entry.uniforms.coronaLut.dispose();
+    entry.uniforms.aureoleLut.dispose();
+    this.#sunCoronaLuts.delete(layerId);
+  }
+
+  private disposeSunCoronaLuts() {
+    Array.from(this.#sunCoronaLuts.keys()).forEach((layerId) => {
+      this.disposeSunCoronaLut(layerId);
+    });
+  }
+
+  /**
+   * A new renderer: the live uniforms stay bound, but their LUT contents and
+   * the bake materials belong to the old one, so every corona re-bakes.
+   */
+  private resetSunCoronaLuts() {
+    this.#sunCoronaLuts.forEach((entry) => {
+      entry.bake?.material.dispose();
+      entry.bake = null;
+      entry.bakePending = false;
+      entry.uniforms.coronaLutSeed = null;
+      updateSunCoronaLutUse(entry.uniforms);
+    });
+  }
+
   private syncStarfieldTextures() {
     const activeLayerIds = new Set<string>();
 
@@ -1439,5 +1614,6 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
     this.disposeStarfieldTextures();
     this.disposeStarfieldGlints();
     this.disposeCloudAtmosphereLuts();
+    this.disposeSunCoronaLuts();
   }
 }

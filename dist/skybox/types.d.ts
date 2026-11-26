@@ -125,10 +125,28 @@ export type SpotUniformNodes = {
     }>;
 };
 export type SunUniformNodes = {
+    /**
+     * The un-eclipsed aureole (already normalized) against distance from the sun centre, baked on
+     * the CPU from the same radial integral the shader runs during an eclipse. Fixed size, updated
+     * in place, so the compiled binding never goes stale.
+     */
+    aureoleLut: THREE.DataTexture;
+    /** `sunRadiusD|reachD` the LUT holds; it is rebaked only when either changes. */
+    aureoleLutKey: string;
+    /** Distance (d-units) mapped to the LUT's last texel: reach + photosphere radius. */
+    aureoleLutRange: ReturnType<typeof uniform>;
     aureoleStrength: ReturnType<typeof uniform>;
     centerDirection: ReturnType<typeof uniform>;
     coronaAxis: ReturnType<typeof uniform>;
     coronaGain: ReturnType<typeof uniform>;
+    /**
+     * The corona's angular noise fields over a full turn, baked on the GPU between frames by the
+     * skybox (`renderSunCoronaLuts`) whenever the seed moves. Row 0: (driftN, nS, reachN, nP);
+     * row 1: (holesN).
+     */
+    coronaLut: THREE.RenderTarget;
+    /** Seed the corona LUT holds; null until the first bake lands. */
+    coronaLutSeed: number | null;
     coronaStructure: ReturnType<typeof uniform>;
     eclipseActive: ReturnType<typeof uniform>;
     exposure: ReturnType<typeof uniform>;
@@ -142,6 +160,8 @@ export type SunUniformNodes = {
     /** Un-drifted corona seed; `seed` = seedBase + time · drift rate. */
     seedBase: number;
     sunRadiusD: ReturnType<typeof uniform>;
+    /** 1 while the corona LUT holds the current seed (within tolerance); 0 evaluates it exactly. */
+    useCoronaLut: ReturnType<typeof uniform>;
 };
 export type CompositionUniformNodes = {
     nodeId: string;
