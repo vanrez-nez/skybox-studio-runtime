@@ -756,8 +756,17 @@ function createStarGlintMaterial(params: SkyboxStarfieldParams) {
   const vLocalPx = varyingProperty("vec2", "vStarGlintLocalPx") as any;
   const vRandoms = varyingProperty("vec4", "vStarGlintRandoms") as any;
   const vSizeGate = varyingProperty("float", "vStarGlintSizeGate") as any;
+  // Plain One/One addition for colour AND alpha. AdditiveBlending's SrcAlpha colour factor would
+  // scale each star's light by the coverage alpha below; here the light adds unweighted and the
+  // alpha only accumulates coverage.
   const material = new MeshBasicNodeMaterial({
-    blending: THREE.AdditiveBlending,
+    blendDst: THREE.OneFactor,
+    blendDstAlpha: THREE.OneFactor,
+    blendEquation: THREE.AddEquation,
+    blendEquationAlpha: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendSrcAlpha: THREE.OneFactor,
+    blending: THREE.CustomBlending,
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
@@ -837,8 +846,12 @@ function createStarGlintMaterial(params: SkyboxStarfieldParams) {
     // compose inside their Starfield layer and inherit normal upper-layer transmission there.
     const transmittance = texture(uCoverageTexture, screenUV as any).rgb;
     const occluded = radiance.mul(mix(vec3(1.0), transmittance, uCoverageEnabled));
+    // Coverage follows the star's own light (as in the baked star downsample), not the support
+    // quad: a constant 1 made every quad an opaque square wherever the nebula under it is
+    // transparent (outside the clip region), and the combined layer then drew dark blocks.
+    const coverage = nodeClamp(max(max(occluded.r, occluded.g), occluded.b), 0.0, 1.0);
 
-    return vec4(occluded, 1.0);
+    return vec4(occluded, coverage);
   })();
 
   return { material: material as THREE.Material, uniforms };

@@ -108,7 +108,13 @@ const combineStarfieldSample = wgslFn(`
     backdrop: vec4<f32>,
     screenStars: vec4<f32>
   ) -> vec4<f32> {
-    return vec4<f32>(backdrop.rgb + screenStars.rgb, max(backdrop.a, screenStars.a));
+    // Star light is additive: where the backdrop is transparent (outside the clip region) the
+    // layer's alpha is the stars' own coverage, so their light is divided by it to composite as
+    // base * (1 - alpha) + light instead of darkening what lies under the glare. Overlapping
+    // quads accumulate coverage past 1, so it is clamped.
+    let alpha = clamp(max(backdrop.a, screenStars.a), 0.0, 1.0);
+
+    return vec4<f32>(backdrop.rgb + screenStars.rgb / max(alpha, 0.0001), alpha);
   }
 `);
 

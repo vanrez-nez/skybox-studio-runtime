@@ -3122,7 +3122,7 @@ function ja(e, t) {
 		e.screenTextureNode.value = t.get(n) ?? pr;
 	});
 }
-var Ma = W("\n  fn skyboxStudioDirectionToSourceStarfieldUv(direction: vec3<f32>) -> vec2<f32> {\n    let normalizedDirection = normalize(direction);\n    let theta = atan2(normalizedDirection.x, normalizedDirection.z);\n    let u = fract(theta / 6.283185307179586 + 0.5);\n    let v = acos(clamp(normalizedDirection.y, -1.0, 1.0)) / 3.141592653589793;\n\n    return vec2<f32>(u, v);\n  }\n"), Na = W("\n  fn skyboxStudioCombineStarfieldSample(\n    backdrop: vec4<f32>,\n    screenStars: vec4<f32>\n  ) -> vec4<f32> {\n    return vec4<f32>(backdrop.rgb + screenStars.rgb, max(backdrop.a, screenStars.a));\n  }\n");
+var Ma = W("\n  fn skyboxStudioDirectionToSourceStarfieldUv(direction: vec3<f32>) -> vec2<f32> {\n    let normalizedDirection = normalize(direction);\n    let theta = atan2(normalizedDirection.x, normalizedDirection.z);\n    let u = fract(theta / 6.283185307179586 + 0.5);\n    let v = acos(clamp(normalizedDirection.y, -1.0, 1.0)) / 3.141592653589793;\n\n    return vec2<f32>(u, v);\n  }\n"), Na = W("\n  fn skyboxStudioCombineStarfieldSample(\n    backdrop: vec4<f32>,\n    screenStars: vec4<f32>\n  ) -> vec4<f32> {\n    // Star light is additive: where the backdrop is transparent (outside the clip region) the\n    // layer's alpha is the stars' own coverage, so their light is divided by it to composite as\n    // base * (1 - alpha) + light instead of darkening what lies under the glare. Overlapping\n    // quads accumulate coverage past 1, so it is clamped.\n    let alpha = clamp(max(backdrop.a, screenStars.a), 0.0, 1.0);\n\n    return vec4<f32>(backdrop.rgb + screenStars.rgb / max(alpha, 0.0001), alpha);\n  }\n");
 P({
 	type: "starfield",
 	updateLive: (e, t) => {
