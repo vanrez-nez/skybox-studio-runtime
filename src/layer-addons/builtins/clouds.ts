@@ -309,6 +309,7 @@ function applyCloudLayer(
   target.coverage.value = source.coverage;
   target.density.value = source.density;
   target.phaseG.value = source.phaseG;
+  target.backScatter.value = Math.min(Math.max(source.backScatter ?? 0, 0), 1);
 }
 
 function applyModelParams(model: CustomSkyModel, params: SkyboxCloudsParams) {

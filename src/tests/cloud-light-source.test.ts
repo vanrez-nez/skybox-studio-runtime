@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { createDefaultSkyboxCloudsParams } from "../layer-addons/builtins/clouds";
 import { DISC_FILL } from "../layer-addons/builtins/moon/disc";
 import {
-  MOON_LIGHT_INTENSITY_SCALE_MAX,
   computeMoonLightSource,
   moonPhaseAngle,
   moonPhaseBrightness,
@@ -59,7 +58,7 @@ function resolvedClouds(manifest: SkyboxManifestV2) {
 }
 
 describe("moon light-source modulation", () => {
-  it("is 1 at the reference configuration (full phase, default size, exposure 1)", () => {
+  it("is 1 at full moon", () => {
     const source = computeMoonLightSource(createDefaultSkyboxMoonParams());
     expect(source.intensityScale).toBeCloseTo(1, 6);
     expect(source.rendersOwnDisc).toBe(true);
@@ -83,34 +82,40 @@ describe("moon light-source modulation", () => {
     expect(moonPhaseBrightness(moonPhaseAngle(1))).toBeLessThan(1e-3);
   });
 
-  it("scales with the sprite solid angle (~4x for a doubled diameter)", () => {
+  it("ignores the sprite's drawn size and exposure (both are disc art direction)", () => {
     const params = createDefaultSkyboxMoonParams();
-    const doubled = computeMoonLightSource({
-      ...params,
-      placement: {
-        ...params.placement,
-        angularWidth: params.placement.angularWidth * 2,
-        angularHeight: params.placement.angularHeight * 2,
-        baseAngularWidth: params.placement.baseAngularWidth * 2,
-        baseAngularHeight: params.placement.baseAngularHeight * 2,
-      },
-    });
-    // tan() grows superlinearly, so a doubled diameter lands slightly past 4x.
-    expect(doubled.intensityScale).toBeGreaterThan(4);
-    expect(doubled.intensityScale).toBeLessThan(5);
+    const reference = computeMoonLightSource(params).intensityScale;
+
+    for (const scale of [0.2, 2]) {
+      const resized = computeMoonLightSource({
+        ...params,
+        placement: {
+          ...params.placement,
+          angularWidth: params.placement.angularWidth * scale,
+          angularHeight: params.placement.angularHeight * scale,
+          baseAngularWidth: params.placement.baseAngularWidth * scale,
+          baseAngularHeight: params.placement.baseAngularHeight * scale,
+        },
+      });
+      expect(resized.intensityScale).toBeCloseTo(reference, 6);
+    }
+
+    for (const exposure of [0, 0.5, 4]) {
+      expect(
+        computeMoonLightSource({ ...params, exposure }).intensityScale,
+      ).toBeCloseTo(reference, 6);
+    }
   });
 
-  it("is linear in exposure and clamps at the trim-friendliness bound", () => {
-    const params = createDefaultSkyboxMoonParams();
-    expect(
-      computeMoonLightSource({ ...params, exposure: 2 }).intensityScale,
-    ).toBeCloseTo(2, 6);
-    expect(
-      computeMoonLightSource({ ...params, exposure: 1e6 }).intensityScale,
-    ).toBe(MOON_LIGHT_INTENSITY_SCALE_MAX);
-    expect(
-      computeMoonLightSource({ ...params, exposure: -3 }).intensityScale,
-    ).toBe(0);
+  it("never exceeds full-moon brightness", () => {
+    for (const phase of [0, 0.25, 0.5, 0.75, 1]) {
+      const { intensityScale } = computeMoonLightSource({
+        ...createDefaultSkyboxMoonParams(),
+        phase,
+      });
+      expect(intensityScale).toBeGreaterThanOrEqual(0);
+      expect(intensityScale).toBeLessThanOrEqual(1);
+    }
   });
 
   it("falls back to a neutral scale on degenerate inputs", () => {

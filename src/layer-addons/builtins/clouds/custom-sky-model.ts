@@ -205,6 +205,13 @@ interface CloudLayerDefaults {
   /** Forward-scattering asymmetry for this layer's silver lining. */
   phaseG: number;
   /**
+   * Share of the layer's phase given to a backward lobe (BACK_SCATTER_G), 0..1.
+   * 0 is the single forward lobe. Raising it moves light from the silver lining
+   * to the side facing away from the light, so clouds opposite a low sun or
+   * moon read lit instead of dark.
+   */
+  backScatter: number;
+  /**
    * Decorrelates this layer's sample of the shared field: it both rotates the
    * sample plane (by `seed` radians) and translates it (by `seed` tiles).
    *
@@ -232,6 +239,7 @@ function createCloudLayerUniforms(defaults: CloudLayerDefaults) {
     coverage: uniform(defaults.coverage),
     density: uniform(defaults.density),
     phaseG: uniform(defaults.phaseG),
+    backScatter: uniform(defaults.backScatter),
     seed: uniform(defaults.seed),
   };
 }
@@ -332,6 +340,7 @@ export function createCustomSkyModel(
       coverage: 0.55,
       density: 0.7,
       phaseG: 0.7,
+      backScatter: 0,
       seed: 0,
     }),
     /** The far, thinner sheet. */
@@ -345,6 +354,7 @@ export function createCustomSkyModel(
       coverage: 0.5,
       density: 0.45,
       phaseG: 0.7,
+      backScatter: 0,
       seed: 41.3,
     }),
     /** Resolution of the baked field, so the shader can convert a uv footprint
@@ -409,6 +419,14 @@ export function createCustomSkyModel(
   const MS_A = 0.5;
   const MS_B = 0.6;
   const MS_C = 0.75;
+  // Backward lobe of the dual-lobe phase (see `backScatter`): the standard
+  // real-time cloud approximation of the light droplets and multiple scattering
+  // send back toward the source, which a single forward Henyey-Greenstein lobe
+  // all but removes (at g 0.7 it is ~180x weaker straight back than straight
+  // forward). Kept broad, so clouds facing away from the light brighten evenly
+  // instead of growing a spotlight-like glory opposite it. It rounds with the
+  // octaves like the forward lobe.
+  const BACK_SCATTER_G = -0.3;
   // Cosine half-widths of the powder bypass around each light, measured from
   // the layer's own phase mean: for Henyey-Greenstein the mean scattering
   // cosine IS g, so smoothstep(g - BELOW, g + ABOVE, cosTheta) switches the
@@ -1413,11 +1431,23 @@ export function createCustomSkyModel(
           // readable without globally weakening extinction. Runs on the
           // limb-widened cosine so an area light (a linked moon) plateaus the
           // forward peak across its disc.
+          //
+          // Each octave's phase is the dual lobe: the forward lobe at the
+          // layer's g, blended toward the backward lobe by `backScatter`. The
+          // blend conserves energy, and at 0 it is exactly the single forward
+          // lobe. The backward lobe peaks away from the light, so it takes the
+          // plain cosine: the limb widening only shapes the forward peak.
           let octaves: any = float(0);
           for (let i = 0; i < MS_OCTAVES; i += 1) {
+            const phase = mix(
+              miePhase(layer.phaseG.mul(MS_C ** i), ctx.cosThetaEff),
+              miePhase(float(BACK_SCATTER_G * MS_C ** i), ctx.cosTheta),
+              layer.backScatter,
+            );
+
             octaves = octaves.add(
               float(MS_B ** i)
-                .mul(miePhase(layer.phaseG.mul(MS_C ** i), ctx.cosThetaEff))
+                .mul(phase)
                 .mul(exp(shadowDepth.mul(MS_A ** i).negate())),
             );
           }

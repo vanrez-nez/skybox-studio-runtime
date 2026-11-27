@@ -2,7 +2,6 @@ import { normalizeImagePlacement } from "../../../image-placement-transform";
 import type { SkyboxMoonParams } from "../../../manifest";
 import type { LayerLightSourceDescriptor } from "../../registry";
 import { DISC_FILL } from "./disc";
-import { DEFAULT_MOON_SPRITE_ANGULAR_SIZE } from "./params";
 
 /**
  * Disc-integrated lunar phase curve, Allen (1976) / Astronomical Almanac:
@@ -67,41 +66,35 @@ export function deriveMoonFrameLight(
   return [x / length, y / length, z / length];
 }
 
-const REF_TAN_HALF = Math.tan(DEFAULT_MOON_SPRITE_ANGULAR_SIZE / 2);
-
-/** Trim-friendliness bound: ~4× the default linear diameter at full phase. */
+/**
+ * Upper bound of `intensityScale`. The scale is the phase brightness alone, so
+ * it never exceeds 1 (full moon); the bound is kept for API compatibility.
+ */
 export const MOON_LIGHT_INTENSITY_SCALE_MAX = 16;
 
 /**
  * Light-source descriptor for a moon layer. `intensityScale` multiplies the
- * linked Clouds light's user intensity (the slider stays a trim) and is
- * normalized to 1 at the reference configuration — phase 0.5, default sprite
- * size, exposure 1 — so linking a default full moon never changes an
- * already-tuned slider. Style is ignored: cartoon controls are appearance,
- * not photometry.
+ * linked Clouds light's user intensity (the slider stays the light's strength)
+ * and is the moon's phase brightness alone: 1 at full moon, ~0.1 at a quarter,
+ * ~0 at new moon.
+ *
+ * The sprite's size and exposure deliberately do not scale the light. Both are
+ * art direction for the disc — a moon is routinely drawn many times its real
+ * 0.5° — and scaling the light by the drawn solid angle made a resized moon
+ * light the clouds tens of times weaker or stronger than its slider says.
+ * Style is ignored for the same reason.
  */
 export function computeMoonLightSource(
   params: SkyboxMoonParams,
 ): LayerLightSourceDescriptor {
   const placement = normalizeImagePlacement(params.placement);
-  // Flat-sprite solid angle ratio: Ω ≈ π·tan(w/2)·tan(h/2) for the angular
-  // decal, taken relative to the reference sprite. DISC_FILL cancels out (the
-  // baked disc scales with the sprite).
-  const sizeScale =
-    (Math.tan(Math.min(placement.angularWidth, Math.PI * 0.9) / 2) *
-      Math.tan(Math.min(placement.angularHeight, Math.PI * 0.9) / 2)) /
-    (REF_TAN_HALF * REF_TAN_HALF);
-
   // With dynamic lighting the photometric phase angle comes from the derived
   // geometry (acos of the frame light's z), not the manual phase slider.
   const frameLight = deriveMoonFrameLight(params);
   const phaseAngle = frameLight
     ? Math.acos(Math.min(Math.max(frameLight[2], -1), 1))
     : moonPhaseAngle(params.phase);
-  const raw =
-    moonPhaseBrightness(phaseAngle) *
-    sizeScale *
-    Math.max(params.exposure, 0);
+  const raw = moonPhaseBrightness(phaseAngle);
 
   return {
     direction: [...placement.centerDirection],
