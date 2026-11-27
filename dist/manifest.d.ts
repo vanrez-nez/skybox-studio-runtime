@@ -225,6 +225,12 @@ export type SkyboxCloudLayerParams = {
     morphScale: number;
     morphSpeed: number;
     phaseG: number;
+    /**
+     * Share of the light scattered back toward its source, 0..1 (a backward lobe
+     * blended with the forward `phaseG` lobe). Lights clouds opposite a low sun or
+     * moon. Absent in older manifests, which means 0.
+     */
+    backScatter?: number;
     speed: number;
 };
 export type SkyboxCloudLightParams = {

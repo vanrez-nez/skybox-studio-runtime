@@ -121,6 +121,13 @@ interface CloudLayerDefaults {
     /** Forward-scattering asymmetry for this layer's silver lining. */
     phaseG: number;
     /**
+     * Share of the layer's phase given to a backward lobe (BACK_SCATTER_G), 0..1.
+     * 0 is the single forward lobe. Raising it moves light from the silver lining
+     * to the side facing away from the light, so clouds opposite a low sun or
+     * moon read lit instead of dark.
+     */
+    backScatter: number;
+    /**
      * Decorrelates this layer's sample of the shared field: it both rotates the
      * sample plane (by `seed` radians) and translates it (by `seed` tiles).
      *
@@ -146,6 +153,7 @@ declare function createCloudLayerUniforms(defaults: CloudLayerDefaults): {
     coverage: import("three/webgpu").UniformNode<"float", number>;
     density: import("three/webgpu").UniformNode<"float", number>;
     phaseG: import("three/webgpu").UniformNode<"float", number>;
+    backScatter: import("three/webgpu").UniformNode<"float", number>;
     seed: import("three/webgpu").UniformNode<"float", number>;
 };
 export type CloudLayerUniforms = ReturnType<typeof createCloudLayerUniforms>;
@@ -250,6 +258,7 @@ export declare function createCustomSkyModel(fieldTexture: Texture, inputs?: Cus
             coverage: import("three/webgpu").UniformNode<"float", number>;
             density: import("three/webgpu").UniformNode<"float", number>;
             phaseG: import("three/webgpu").UniformNode<"float", number>;
+            backScatter: import("three/webgpu").UniformNode<"float", number>;
             seed: import("three/webgpu").UniformNode<"float", number>;
         };
         /** The far, thinner sheet. */
@@ -265,6 +274,7 @@ export declare function createCustomSkyModel(fieldTexture: Texture, inputs?: Cus
             coverage: import("three/webgpu").UniformNode<"float", number>;
             density: import("three/webgpu").UniformNode<"float", number>;
             phaseG: import("three/webgpu").UniformNode<"float", number>;
+            backScatter: import("three/webgpu").UniformNode<"float", number>;
             seed: import("three/webgpu").UniformNode<"float", number>;
         };
         /** Resolution of the baked field, so the shader can convert a uv footprint
@@ -378,6 +388,7 @@ export declare function createCustomSkyMesh(fieldTexture: Texture): {
             coverage: import("three/webgpu").UniformNode<"float", number>;
             density: import("three/webgpu").UniformNode<"float", number>;
             phaseG: import("three/webgpu").UniformNode<"float", number>;
+            backScatter: import("three/webgpu").UniformNode<"float", number>;
             seed: import("three/webgpu").UniformNode<"float", number>;
         };
         /** The far, thinner sheet. */
@@ -393,6 +404,7 @@ export declare function createCustomSkyMesh(fieldTexture: Texture): {
             coverage: import("three/webgpu").UniformNode<"float", number>;
             density: import("three/webgpu").UniformNode<"float", number>;
             phaseG: import("three/webgpu").UniformNode<"float", number>;
+            backScatter: import("three/webgpu").UniformNode<"float", number>;
             seed: import("three/webgpu").UniformNode<"float", number>;
         };
         /** Resolution of the baked field, so the shader can convert a uv footprint

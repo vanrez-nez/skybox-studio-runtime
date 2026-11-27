@@ -74,6 +74,14 @@ export declare class StarfieldGpuBakeService {
     bakePatchTextures(paramsInput: SkyboxStarfieldParams, key?: string, width?: number, viewport?: StarGlintViewport | null): StarfieldGpuPatchTextureSet;
     bakeImageData(paramsInput: SkyboxStarfieldParams, key?: string, width?: number, viewport?: StarGlintViewport | null): Promise<StarfieldBakeData>;
     canBake(): boolean;
+    /**
+     * Tells the service a texture it baked is no longer shown. Every distinct set of params otherwise
+     * keeps its full-size target in the cache (128 MB at the default 8192 width), so a host that
+     * re-bakes as params change would hold one per value it ever passed through. The most recently
+     * released bakes stay cached for a quick return; older ones are freed. Returns false for a texture
+     * this service does not own.
+     */
+    releaseTexture(texture: THREE.Texture): boolean;
     dispose(): void;
 }
 export declare function createStarfieldGpuBakeService(renderer: unknown): StarfieldGpuBakeService | null;

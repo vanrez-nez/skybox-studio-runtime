@@ -193,6 +193,7 @@ export declare function createStarfieldBakeCacheKey(params: SkyboxStarfieldParam
     budgetBytes?: number;
     maxTextureSize?: number;
     residentBytesPerPixel?: number;
+    starsOmitted?: boolean;
     viewport?: {
         verticalFovRadians: number;
         renderHeight: number;

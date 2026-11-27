@@ -24,14 +24,21 @@ export declare function moonPhaseAngle(phase: number): number;
  * source gets z ≈ +1 and is full. Null when the moon is not linked.
  */
 export declare function deriveMoonFrameLight(params: SkyboxMoonParams): [number, number, number] | null;
-/** Trim-friendliness bound: ~4× the default linear diameter at full phase. */
+/**
+ * Upper bound of `intensityScale`. The scale is the phase brightness alone, so
+ * it never exceeds 1 (full moon); the bound is kept for API compatibility.
+ */
 export declare const MOON_LIGHT_INTENSITY_SCALE_MAX = 16;
 /**
  * Light-source descriptor for a moon layer. `intensityScale` multiplies the
- * linked Clouds light's user intensity (the slider stays a trim) and is
- * normalized to 1 at the reference configuration — phase 0.5, default sprite
- * size, exposure 1 — so linking a default full moon never changes an
- * already-tuned slider. Style is ignored: cartoon controls are appearance,
- * not photometry.
+ * linked Clouds light's user intensity (the slider stays the light's strength)
+ * and is the moon's phase brightness alone: 1 at full moon, ~0.1 at a quarter,
+ * ~0 at new moon.
+ *
+ * The sprite's size and exposure deliberately do not scale the light. Both are
+ * art direction for the disc — a moon is routinely drawn many times its real
+ * 0.5° — and scaling the light by the drawn solid angle made a resized moon
+ * light the clouds tens of times weaker or stronger than its slider says.
+ * Style is ignored for the same reason.
  */
 export declare function computeMoonLightSource(params: SkyboxMoonParams): LayerLightSourceDescriptor;

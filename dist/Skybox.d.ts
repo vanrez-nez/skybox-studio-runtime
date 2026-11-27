@@ -109,6 +109,7 @@ export declare class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMate
      */
     private resetSunCoronaLuts;
     private syncStarfieldTextures;
+    private releaseStarfieldTexture;
     private scheduleStarfieldTextureBake;
     private replaceMaterial;
     private applyLiveManifestUniformUpdates;
