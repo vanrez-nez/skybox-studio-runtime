@@ -1443,8 +1443,13 @@ function clampedStarfieldTargetWidth(requestedWidth: number, maxTextureSize: num
   return Math.max(1, Math.min(requestedWidth, maxTextureSize));
 }
 
+/** Bakes kept after their caller released them, so going back to a recent look (e.g. a quality switched away from) costs no re-bake. */
+const RELEASED_BAKES_KEPT = 2;
+
 export class StarfieldGpuBakeService {
   #cache = new Map<string, GpuBakeEntry>();
+  // Keys of cached bakes no caller shows any more, oldest first.
+  #released: string[] = [];
   #patchCache = new Map<string, GpuPatchBakeEntry>();
   #maxTextureSize: number;
   #renderer: StarfieldGpuRenderer;
@@ -1469,6 +1474,7 @@ export class StarfieldGpuBakeService {
     const baseKey = createStarfieldBakeCacheKey(params, bakeWidth, Math.floor(bakeWidth / 2), {
       budgetBytes: preset.budgetBytes,
       maxTextureSize: this.#maxTextureSize,
+      starsOmitted: options?.starsOmitted,
       viewport,
     });
 
@@ -1544,9 +1550,38 @@ export class StarfieldGpuBakeService {
     return hasRenderTargetApi(this.#renderer);
   }
 
+  /**
+   * Tells the service a texture it baked is no longer shown. Every distinct set of params otherwise
+   * keeps its full-size target in the cache (128 MB at the default 8192 width), so a host that
+   * re-bakes as params change would hold one per value it ever passed through. The most recently
+   * released bakes stay cached for a quick return; older ones are freed. Returns false for a texture
+   * this service does not own.
+   */
+  releaseTexture(texture: THREE.Texture) {
+    for (const [key, entry] of this.#cache) {
+      if (entry.texture !== texture) {
+        continue;
+      }
+
+      this.#released = [...this.#released.filter((releasedKey) => releasedKey !== key), key];
+
+      while (this.#released.length > RELEASED_BAKES_KEPT) {
+        const evictedKey = this.#released.shift() as string;
+
+        this.#cache.get(evictedKey)?.target.dispose();
+        this.#cache.delete(evictedKey);
+      }
+
+      return true;
+    }
+
+    return false;
+  }
+
   dispose() {
     this.#cache.forEach((entry) => entry.target.dispose());
     this.#cache.clear();
+    this.#released = [];
     this.#patchCache.forEach((entry) => {
       entry.targets.forEach((target) => target.dispose());
     });
@@ -1650,6 +1685,9 @@ export class StarfieldGpuBakeService {
     const cached = this.#cache.get(bakeKey);
 
     if (cached && cached.target.width === targetWidth && cached.target.height === targetHeight) {
+      // Shown again: no longer a candidate for eviction.
+      this.#released = this.#released.filter((releasedKey) => releasedKey !== bakeKey);
+
       return cached;
     }
 
@@ -1723,6 +1761,7 @@ export class StarfieldGpuBakeService {
     finalTarget.texture.userData.starfieldRenderTarget = finalTarget;
     this.#cache.get(bakeKey)?.target.dispose();
     this.#cache.set(bakeKey, { key: bakeKey, target: finalTarget, texture: finalTarget.texture });
+    this.#released = this.#released.filter((releasedKey) => releasedKey !== bakeKey);
 
     return { key: bakeKey, target: finalTarget, texture: finalTarget.texture };
   }

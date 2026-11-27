@@ -1189,11 +1189,11 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
       }
 
       const previousTexture = this.#starfieldTextures.get(layerId);
-      if (previousTexture) {
-        disposeStarfieldTexture(previousTexture);
-      }
       this.#starfieldTextures.delete(layerId);
       this.#starfieldTextureKeys.delete(layerId);
+      if (previousTexture) {
+        this.releaseStarfieldTexture(previousTexture);
+      }
     });
 
     Array.from(this.#starfieldGlints.keys()).forEach((layerId) => {
@@ -1210,6 +1210,21 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
       clearTimeout(timeoutId);
       this.#starfieldBakeTimeouts.delete(layerId);
     });
+  }
+
+  // A baked texture can back several layers (identical params share one cache entry), so it is
+  // only freed once no layer shows it. Baked textures belong to the bake service's cache, which
+  // drops the entry; anything else is disposed directly.
+  private releaseStarfieldTexture(texture: THREE.Texture) {
+    for (const inUse of this.#starfieldTextures.values()) {
+      if (inUse === texture) {
+        return;
+      }
+    }
+
+    if (!this.#starfieldGpuBakeService?.releaseTexture?.(texture)) {
+      disposeStarfieldTexture(texture);
+    }
   }
 
   private scheduleStarfieldTextureBake(layerId: string, params: SkyboxStarfieldParams) {
@@ -1265,11 +1280,11 @@ export class Skybox extends THREE.Mesh<THREE.BufferGeometry, RuntimeMaterial> {
         NEBULA_ONLY_BAKE
       );
       const previousTexture = this.#starfieldTextures.get(layerId);
-      if (previousTexture && previousTexture !== nextTexture) {
-        disposeStarfieldTexture(previousTexture);
-      }
       this.#starfieldTextures.set(layerId, nextTexture);
       this.#starfieldTextureKeys.set(layerId, currentTextureKey);
+      if (previousTexture && previousTexture !== nextTexture) {
+        this.releaseStarfieldTexture(previousTexture);
+      }
 
       // The material is first compiled while this layer's starfield texture is still the 1x1
       // EMPTY_IMAGE_TEXTURE placeholder (the bake is debounced). Swapping textureNode.value does NOT

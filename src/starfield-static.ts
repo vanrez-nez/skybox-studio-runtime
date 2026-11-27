@@ -1758,6 +1758,10 @@ export function createStarfieldBakeCacheKey(
     budgetBytes?: number;
     maxTextureSize?: number;
     residentBytesPerPixel?: number;
+    // A bake without stars (the live nebula equirect; star cores render as screen-space glints)
+    // reads none of the star params, so they stay out of its key: a star tweak must not re-bake an
+    // unchanged nebula.
+    starsOmitted?: boolean;
     // When set, stars are sized to a fixed logical-pixel size for this viewport
     // (displayPixelAngle = verticalFovRadians / renderHeight). Folded into the key so a
     // FOV/height change re-bakes. Rounded to avoid thrashing on sub-pixel resize jitter.
@@ -1799,7 +1803,7 @@ export function createStarfieldBakeCacheKey(
       storageWidth: layout.storageWidth,
       supersample: layout.supersample,
     },
-    params: normalizedParams,
+    params: options.starsOmitted ? { ...normalizedParams, stars: null } : normalizedParams,
     viewport: options.viewport
       ? {
           renderHeight: Math.round(options.viewport.renderHeight),

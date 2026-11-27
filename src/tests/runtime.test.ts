@@ -785,6 +785,90 @@ describe("runtime evaluator", () => {
     expect(fallback.screenPixelScale).toBeCloseTo(outputHeight / (STARFIELD_PREVIEW_BAKE_WIDTH / 2));
   });
 
+  it("keys a nebula-only starfield bake on nebula params alone", () => {
+    const service = new StarfieldGpuBakeService(createFakeWebGpuBakeRenderer(4096) as never);
+    const nebulaOnly = { starsOmitted: true };
+    const starTweak = {
+      ...DEFAULT_STARFIELD_PARAMS,
+      stars: { ...DEFAULT_STARFIELD_PARAMS.stars, uBright: DEFAULT_STARFIELD_PARAMS.stars.uBright + 1 },
+    };
+    const nebulaTweak = {
+      ...DEFAULT_STARFIELD_PARAMS,
+      nebula: { ...DEFAULT_STARFIELD_PARAMS.nebula, uCoverage: DEFAULT_STARFIELD_PARAMS.nebula.uCoverage + 0.1 },
+    };
+
+    try {
+      const base = service.createBakeKey(DEFAULT_STARFIELD_PARAMS, undefined, null, nebulaOnly);
+
+      expect(service.createBakeKey(starTweak, undefined, null, nebulaOnly)).toBe(base);
+      expect(service.createBakeKey(nebulaTweak, undefined, null, nebulaOnly)).not.toBe(base);
+      // A full bake draws the stars, so they stay in its key.
+      expect(service.createBakeKey(starTweak)).not.toBe(service.createBakeKey(DEFAULT_STARFIELD_PARAMS));
+    } finally {
+      service.dispose();
+    }
+  });
+
+  it("frees released starfield bakes beyond the few kept for a quick return", () => {
+    const service = new StarfieldGpuBakeService(createFakeWebGpuBakeRenderer(64) as never);
+    const paramsWithSeed = (seed: number) => ({
+      ...DEFAULT_STARFIELD_PARAMS,
+      nebula: { ...DEFAULT_STARFIELD_PARAMS.nebula, uSeed: seed },
+    });
+    const bake = (seed: number) => service.bakeTexture(paramsWithSeed(seed), undefined, 64);
+
+    try {
+      const first = bake(1);
+      const second = bake(2);
+      const third = bake(3);
+      const firstTarget = first.userData.starfieldRenderTarget as THREE.RenderTarget;
+      const disposeFirst = vi.spyOn(firstTarget, "dispose");
+
+      expect(service.releaseTexture(first)).toBe(true);
+      expect(service.releaseTexture(second)).toBe(true);
+      // Two released bakes are kept: both are still served from the cache.
+      expect(disposeFirst).not.toHaveBeenCalled();
+      expect(bake(2)).toBe(second);
+
+      expect(service.releaseTexture(second)).toBe(true);
+      expect(service.releaseTexture(third)).toBe(true);
+      // A third release pushes out the oldest.
+      expect(disposeFirst).toHaveBeenCalledTimes(1);
+      expect(bake(1)).not.toBe(first);
+      expect(service.releaseTexture(new THREE.Texture())).toBe(false);
+    } finally {
+      service.dispose();
+    }
+  });
+
+  it("keeps the live nebula texture when only star params change", () => {
+    vi.useFakeTimers();
+    const skybox = new Skybox()
+      .setRenderer(createFakeWebGpuBakeRenderer(64) as never)
+      .fromManifest(createStarfieldManifest())
+      .load();
+    const textureSlot = () =>
+      (skybox.material.userData.debugImageTextureSlots as Record<string, { value?: THREE.Texture }>).starfield
+        ?.value;
+
+    try {
+      vi.advanceTimersByTime(200);
+      const nebulaTexture = textureSlot();
+
+      skybox.updateStarfieldLayer("starfield", {
+        ...DEFAULT_STARFIELD_PARAMS,
+        stars: { ...DEFAULT_STARFIELD_PARAMS.stars, uGlareStr: DEFAULT_STARFIELD_PARAMS.stars.uGlareStr + 1 },
+      });
+      vi.advanceTimersByTime(200);
+
+      expect(nebulaTexture).toBeTruthy();
+      expect(textureSlot()).toBe(nebulaTexture);
+    } finally {
+      skybox.dispose();
+      vi.useRealTimers();
+    }
+  });
+
   it("changes the starfield bake cache key when the glint viewport changes", () => {
     const service = new StarfieldGpuBakeService(createFakeWebGpuBakeRenderer(4096) as never);
 
